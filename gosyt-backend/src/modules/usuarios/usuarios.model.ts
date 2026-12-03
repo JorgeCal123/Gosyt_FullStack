@@ -170,3 +170,86 @@ Usuario.init(
 // --- Asociaciones ---
 Empresa.hasMany(Usuario, { foreignKey: 'empresa_id', as: 'usuarios' });
 Usuario.belongsTo(Empresa, { foreignKey: 'empresa_id', as: 'empresa' });
+
+// --- Modelo temporal para borradores de importación masiva (borradores_importacion) ---
+interface BorradorImportacionAttributes {
+    id: string;
+    empresa_id: string;
+    lote_id: string;
+    fila_origen: number;
+    nombres: string;
+    apellidos: string;
+    tipo_documento: string;
+    documento: string;
+    correo: string;
+    telefono: string;
+    rol: string;
+    errores: string[];
+}
+
+type BorradorImportacionCreationAttributes = Optional<BorradorImportacionAttributes, 'id'>;
+
+export class BorradorImportacion
+    extends Model<BorradorImportacionAttributes, BorradorImportacionCreationAttributes>
+    implements BorradorImportacionAttributes
+{
+    public id!: string;
+    public empresa_id!: string;
+    public lote_id!: string;
+    public fila_origen!: number;
+    public nombres!: string;
+    public apellidos!: string;
+    public tipo_documento!: string;
+    public documento!: string;
+    public correo!: string;
+    public telefono!: string;
+    public rol!: string;
+    public errores!: string[];
+
+    public readonly createdAt!: Date;
+    public readonly updatedAt!: Date;
+}
+
+BorradorImportacion.init(
+    {
+        id: {
+            type: DataTypes.UUID,
+            defaultValue: DataTypes.UUIDV4,
+            primaryKey: true,
+        },
+        empresa_id: {
+            type: DataTypes.UUID,
+            allowNull: false,
+            references: { model: Empresa, key: 'id' },
+        },
+        lote_id: {
+            type: DataTypes.UUID,
+            allowNull: false,
+        },
+        fila_origen: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            defaultValue: 0,
+        },
+        nombres: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
+        apellidos: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
+        tipo_documento: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
+        documento: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
+        correo: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
+        telefono: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
+        rol: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
+        errores: {
+            type: DataTypes.JSONB,
+            allowNull: false,
+            defaultValue: [],
+        },
+    },
+    {
+        sequelize,
+        tableName: 'borradores_importacion',
+        timestamps: true,
+    }
+);
+
+Empresa.hasMany(BorradorImportacion, { foreignKey: 'empresa_id', as: 'borradores_importacion' });
+BorradorImportacion.belongsTo(Empresa, { foreignKey: 'empresa_id', as: 'empresa' });

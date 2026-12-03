@@ -5,17 +5,27 @@ import { SolicitudesList } from '../features/solicitudes/components/SolicitudesL
 import { EmpresasResumenList } from '../features/empresas/components/EmpresasResumenList/EmpresasResumenList';
 import { MiEmpresaView } from '../features/empresas/components/MiEmpresaView/MiEmpresaView';
 import { UserProfileCard } from '../features/usuarios/components/UserProfileCard/UserProfileCard';
+import { UsuariosManagement } from '../features/usuarios/components/UsuariosManagement/UsuariosManagement';
+import { TareasPanel } from '../features/tareas/components/TareasPanel/TareasPanel';
+import { NotificacionesPanel } from '../features/notificaciones/components/NotificacionesPanel/NotificacionesPanel';
 import { Alert } from '../components/Alert/Alert';
-import { BuildingIcon, UserIcon, CheckCircleIcon, ShieldIcon } from '../components/Icons';
+import {
+  BuildingIcon,
+  UserIcon,
+  UsersIcon,
+  CheckCircleIcon,
+  ShieldIcon,
+  ClockIcon,
+} from '../components/Icons';
 import styles from './Dashboard.module.css';
 
 export const Dashboard: React.FC = () => {
   const { user, logout } = useAuth();
 
-  // Tab activo por defecto según el rol del usuario
   const [activeTab, setActiveTab] = useState<string>(() => {
     if (user?.rol === 'owner_gosyt') return 'solicitudes';
-    if (user?.rol === 'admin_empresa') return 'mi-empresa';
+    if (user?.rol === 'admin_empresa') return 'usuarios';
+    if (user?.rol === 'coordinador' || user?.rol === 'tecnico') return 'tareas';
     return 'perfil';
   });
 
@@ -49,15 +59,48 @@ export const Dashboard: React.FC = () => {
           )}
 
           {user.rol === 'admin_empresa' && (
+            <>
+              <button
+                type="button"
+                className={`${styles.tabBtn} ${activeTab === 'usuarios' ? styles.activeTab : ''}`}
+                onClick={() => setActiveTab('usuarios')}
+              >
+                <UsersIcon size={18} />
+                <span>Usuarios y Cupos</span>
+              </button>
+
+              <button
+                type="button"
+                className={`${styles.tabBtn} ${activeTab === 'mi-empresa' ? styles.activeTab : ''}`}
+                onClick={() => setActiveTab('mi-empresa')}
+              >
+                <BuildingIcon size={18} />
+                <span>Mi Empresa</span>
+              </button>
+            </>
+          )}
+
+          {(user.rol === 'admin_empresa' ||
+            user.rol === 'coordinador' ||
+            user.rol === 'tecnico') && (
             <button
               type="button"
-              className={`${styles.tabBtn} ${activeTab === 'mi-empresa' ? styles.activeTab : ''}`}
-              onClick={() => setActiveTab('mi-empresa')}
+              className={`${styles.tabBtn} ${activeTab === 'tareas' ? styles.activeTab : ''}`}
+              onClick={() => setActiveTab('tareas')}
             >
-              <BuildingIcon size={18} />
-              <span>Mi Empresa</span>
+              <ClockIcon size={18} />
+              <span>{user.rol === 'tecnico' ? 'Mis Tareas' : 'Tareas'}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            className={`${styles.tabBtn} ${activeTab === 'notificaciones' ? styles.activeTab : ''}`}
+            onClick={() => setActiveTab('notificaciones')}
+          >
+            <ShieldIcon size={18} />
+            <span>Notificaciones</span>
+          </button>
 
           <button
             type="button"
@@ -79,7 +122,7 @@ export const Dashboard: React.FC = () => {
               {user.rol === 'owner_gosyt' &&
                 'Panel del Superadministrador de la plataforma GoSYT. Gestión centralizada de solicitudes y empresas.'}
               {user.rol === 'admin_empresa' &&
-                'Panel del Administrador de Empresa. Consulta los datos de tu empresa y tus privilegios.'}
+                'Panel del Administrador de Empresa. Gestiona empleados, cupos, carga masiva por Excel y tareas.'}
               {user.rol === 'coordinador' &&
                 'Panel del Coordinador de Operaciones. Tu acceso requiere plan activo en tu empresa.'}
               {user.rol === 'tecnico' &&
@@ -95,8 +138,7 @@ export const Dashboard: React.FC = () => {
               <ShieldIcon size={18} />
               <span>
                 Has iniciado sesión exitosamente porque el plan de tu empresa se encuentra vigente y
-                activo. En caso de vencimiento del plan, solo el administrador podrá ingresar para
-                renovarlo.
+                activo.
               </span>
             </div>
           </Alert>
@@ -105,11 +147,17 @@ export const Dashboard: React.FC = () => {
         {/* Renderizado del contenido según la pestaña seleccionada */}
         <div className={styles.tabContent}>
           {user.rol === 'owner_gosyt' && activeTab === 'solicitudes' && <SolicitudesList />}
-
           {user.rol === 'owner_gosyt' && activeTab === 'empresas' && <EmpresasResumenList />}
 
+          {user.rol === 'admin_empresa' && activeTab === 'usuarios' && <UsuariosManagement />}
           {user.rol === 'admin_empresa' && activeTab === 'mi-empresa' && <MiEmpresaView />}
 
+          {(user.rol === 'admin_empresa' ||
+            user.rol === 'coordinador' ||
+            user.rol === 'tecnico') &&
+            activeTab === 'tareas' && <TareasPanel user={user} />}
+
+          {activeTab === 'notificaciones' && <NotificacionesPanel />}
           {activeTab === 'perfil' && <UserProfileCard usuario={user} />}
         </div>
       </div>
@@ -118,4 +166,3 @@ export const Dashboard: React.FC = () => {
 };
 
 export default Dashboard;
-

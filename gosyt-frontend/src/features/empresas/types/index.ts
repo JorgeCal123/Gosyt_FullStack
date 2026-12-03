@@ -1,3 +1,5 @@
+export type PlanEmpresa = 'Prueba gratuita' | 'Mensual' | 'Semestral' | 'Anual empresarial';
+
 export interface Empresa {
   id: string;
   nombre: string;
@@ -5,6 +7,7 @@ export interface Empresa {
   telefono: string;
   logo_url?: string | null;
   estado: string;
+  plan?: PlanEmpresa;
   trialExpiresAt?: string | null;
   isActive: boolean;
   createdAt?: string;

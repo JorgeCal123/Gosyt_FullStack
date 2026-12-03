@@ -3,6 +3,15 @@ import { sequelize } from '../../config/database';
 
 // --- Interfaz con los atributos de la tabla empresas ---
 
+export const PLANES_EMPRESA = [
+    'Prueba gratuita',
+    'Mensual',
+    'Semestral',
+    'Anual empresarial',
+] as const;
+
+export type PlanEmpresa = (typeof PLANES_EMPRESA)[number];
+
 interface EmpresaAttributes {
     id: string;
     nombre: string;
@@ -10,12 +19,13 @@ interface EmpresaAttributes {
     telefono: string;
     logo_url?: string | null;
     estado: string;
+    plan: PlanEmpresa;
     trialExpiresAt?: Date | null;
     isActive: boolean;
 }
 // Campos opcionales al crear (Sequelize los autogenera o tienen default)
 
-type EmpresaCreationAttributes = Optional<EmpresaAttributes, 'id' | 'logo_url' | 'trialExpiresAt' | 'isActive'>;
+type EmpresaCreationAttributes = Optional<EmpresaAttributes, 'id' | 'logo_url' | 'plan' | 'trialExpiresAt' | 'isActive'>;
 
 
 
@@ -30,6 +40,7 @@ export class Empresa extends Model<EmpresaAttributes, EmpresaCreationAttributes>
     public telefono!: string;
     public logo_url!: string | null;
     public estado!: string;
+    public plan!: PlanEmpresa;
     public trialExpiresAt!: Date | null;
     public isActive!: boolean;
 
@@ -84,6 +95,14 @@ Empresa.init(
             //valida que el valor sea 'Activa' o 'Inactiva'. Activo es cuando la empresa ha pagado la suscripcion o esta en la fase gratuita y tiene derecho a que sus usuarios puedan usar el sistema. Inactiva es cuando la empresa no ha pagado la suscripcion y no tiene derecho a que sus usuarios puedan usar el sistema o no esta en la fase gratuita de 30 dias y no puede usar el sistema
             validate: {
                 isIn: [['Activa', 'Inactiva']],
+            },
+        },
+        plan: {
+            type: DataTypes.STRING,
+            allowNull: false,
+            defaultValue: 'Prueba gratuita',
+            validate: {
+                isIn: [[...PLANES_EMPRESA]],
             },
         },
         trialExpiresAt: {
