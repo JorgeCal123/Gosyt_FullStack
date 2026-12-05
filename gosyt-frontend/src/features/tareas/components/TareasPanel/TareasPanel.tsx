@@ -32,12 +32,14 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Modal crear tarea
+  // Modal crear tarea (prioridad Baja por defecto, cliente/teléfono/descripción/fecha_limite obligatorios)
   const [createOpen, setCreateOpen] = useState(false);
   const [nuevaTarea, setNuevaTarea] = useState<CreateTareaDTO>({
     titulo: '',
     descripcion: '',
-    prioridad: 'Media',
+    cliente: '',
+    telefono: '',
+    prioridad: 'Baja',
     fecha_limite: '',
     ubicacion: '',
   });
@@ -51,6 +53,10 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
   const [detalleTarea, setDetalleTarea] = useState<Tarea | null>(null);
   const [detalleTab, setDetalleTab] = useState<'evidencias' | 'insumos' | 'comentarios'>('evidencias');
   const [motivoPausa, setMotivoPausa] = useState('');
+  const [duracionPausa, setDuracionPausa] = useState('');
+  const [pausaIndefinida, setPausaIndefinida] = useState(false);
+  const [fechaReanudacion, setFechaReanudacion] = useState('');
+  const [motivoDevolucion, setMotivoDevolucion] = useState('');
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -92,12 +98,17 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
-      await tareasService.crear({
-        ...nuevaTarea,
-        fecha_limite: nuevaTarea.fecha_limite || undefined,
-      });
+      await tareasService.crear(nuevaTarea);
       setCreateOpen(false);
-      setNuevaTarea({ titulo: '', descripcion: '', prioridad: 'Media', fecha_limite: '', ubicacion: '' });
+      setNuevaTarea({
+        titulo: '',
+        descripcion: '',
+        cliente: '',
+        telefono: '',
+        prioridad: 'Baja',
+        fecha_limite: '',
+        ubicacion: '',
+      });
       setSuccessMsg('Tarea creada en estado Pendiente.');
       await cargar();
     } catch (err) {
@@ -133,18 +144,29 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
 
   const handleTransicion = async (
     tareaId: string,
-    accion: 'pausar' | 'reanudar' | 'completar' | 'finalizar'
+    accion: 'pausar' | 'reanudar' | 'completar' | 'devolver' | 'finalizar'
   ) => {
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
       if (accion === 'pausar') {
-        await tareasService.pausar(tareaId, motivoPausa);
+        await tareasService.pausar(tareaId, {
+          motivo: motivoPausa,
+          duracion_pausa: duracionPausa,
+          pausa_indefinida: pausaIndefinida,
+          fecha_reanudacion_estimada: pausaIndefinida ? undefined : fechaReanudacion,
+        });
         setMotivoPausa('');
+        setDuracionPausa('');
+        setPausaIndefinida(false);
+        setFechaReanudacion('');
       } else if (accion === 'reanudar') {
         await tareasService.reanudar(tareaId);
       } else if (accion === 'completar') {
         await tareasService.completar(tareaId);
+      } else if (accion === 'devolver') {
+        await tareasService.devolver(tareaId, motivoDevolucion);
+        setMotivoDevolucion('');
       } else {
         await tareasService.finalizar(tareaId);
       }
@@ -175,17 +197,16 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
   const esLiderEnDetalle = Boolean(
     detalleTarea?.asignaciones?.some((a) => a.tecnico_id === user.id && a.es_lider)
   );
-  const esAsignadoEnDetalle = Boolean(
-    detalleTarea?.asignaciones?.some((a) => a.tecnico_id === user.id)
-  );
 
   const columns: Column<Tarea>[] = [
     {
-      header: 'Tarea',
+      header: 'Tarea / Cliente',
       accessor: (t) => (
         <div className={styles.colCell}>
           <strong>{t.titulo}</strong>
-          <span className={styles.muted}>{t.ubicacion || 'Sin ubicación'}</span>
+          <span className={styles.muted}>
+            {t.cliente} • {t.telefono}
+          </span>
         </div>
       ),
     },
@@ -215,7 +236,7 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
       ),
     },
     {
-      header: 'Equipo Asignado',
+      header: 'Equipo',
       accessor: (t) => (
         <span className={styles.muted}>
           {(t.asignaciones?.length ?? 0) > 0
@@ -328,7 +349,7 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
       >
         <form onSubmit={handleCrearTarea} className={styles.modalForm}>
           <Input
-            label="Título"
+            label="Nombre / Título"
             value={nuevaTarea.titulo}
             onChange={(e) => setNuevaTarea({ ...nuevaTarea, titulo: e.target.value })}
             required
@@ -337,10 +358,25 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
             label="Descripción"
             value={nuevaTarea.descripcion}
             onChange={(e) => setNuevaTarea({ ...nuevaTarea, descripcion: e.target.value })}
+            required
           />
           <div className={styles.grid2}>
+            <Input
+              label="Cliente relacionado"
+              value={nuevaTarea.cliente}
+              onChange={(e) => setNuevaTarea({ ...nuevaTarea, cliente: e.target.value })}
+              required
+            />
+            <Input
+              label="Teléfono de contacto"
+              value={nuevaTarea.telefono}
+              onChange={(e) => setNuevaTarea({ ...nuevaTarea, telefono: e.target.value })}
+              required
+            />
+          </div>
+          <div className={styles.grid2}>
             <div className={styles.fieldGroup}>
-              <label className={styles.label}>Prioridad</label>
+              <label className={styles.label}>Prioridad (Baja por defecto)</label>
               <select
                 className={styles.select}
                 value={nuevaTarea.prioridad}
@@ -359,10 +395,11 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
               type="datetime-local"
               value={nuevaTarea.fecha_limite}
               onChange={(e) => setNuevaTarea({ ...nuevaTarea, fecha_limite: e.target.value })}
+              required
             />
           </div>
           <Input
-            label="Ubicación"
+            label="Dirección / Ubicación"
             value={nuevaTarea.ubicacion}
             onChange={(e) => setNuevaTarea({ ...nuevaTarea, ubicacion: e.target.value })}
           />
@@ -438,7 +475,7 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
         )}
       </Modal>
 
-      {/* MODAL DETALLE OPERATIVO (EVIDENCIAS, INSUMOS, COMENTARIOS Y ESTADOS) */}
+      {/* MODAL DETALLE OPERATIVO */}
       <Modal
         isOpen={!!detalleTarea}
         onClose={() => setDetalleTarea(null)}
@@ -455,9 +492,23 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
                 {detalleTarea.retrasada && <Badge variant="danger">Retrasada</Badge>}
                 {esLiderEnDetalle && <Badge variant="primary">Eres Técnico Líder</Badge>}
               </div>
-              <p className={styles.muted}>{detalleTarea.descripcion || 'Sin descripción'}</p>
+              <p className={styles.muted}>
+                <strong>Cliente:</strong> {detalleTarea.cliente} ({detalleTarea.telefono}) •{' '}
+                <strong>Dirección:</strong> {detalleTarea.ubicacion || 'N/A'}
+              </p>
+              <p className={styles.muted}>{detalleTarea.descripcion}</p>
               {detalleTarea.motivo_pausa && (
-                <Alert variant="warning">Motivo de pausa: {detalleTarea.motivo_pausa}</Alert>
+                <Alert variant="warning">
+                  <strong>Pausada ({detalleTarea.duracion_pausa || 'N/A'}):</strong>{' '}
+                  {detalleTarea.motivo_pausa} •{' '}
+                  {detalleTarea.pausa_indefinida
+                    ? 'Pausa indefinida'
+                    : `Reanudación estimada: ${
+                        detalleTarea.fecha_reanudacion_estimada
+                          ? new Date(detalleTarea.fecha_reanudacion_estimada).toLocaleString()
+                          : 'N/A'
+                      }`}
+                </Alert>
               )}
             </div>
 
@@ -467,10 +518,32 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
                 <div className={styles.pauseBox}>
                   <input
                     className={styles.pauseInput}
-                    placeholder="Motivo obligatorio para pausar..."
+                    placeholder="Motivo obligatorio..."
                     value={motivoPausa}
                     onChange={(e) => setMotivoPausa(e.target.value)}
                   />
+                  <input
+                    className={styles.pauseInput}
+                    placeholder="Duración (ej. 2 horas, 1 día)..."
+                    value={duracionPausa}
+                    onChange={(e) => setDuracionPausa(e.target.value)}
+                  />
+                  <label className={styles.checkboxLabel}>
+                    <input
+                      type="checkbox"
+                      checked={pausaIndefinida}
+                      onChange={(e) => setPausaIndefinida(e.target.checked)}
+                    />
+                    <span>Indefinida</span>
+                  </label>
+                  {!pausaIndefinida && (
+                    <input
+                      type="datetime-local"
+                      className={styles.select}
+                      value={fechaReanudacion}
+                      onChange={(e) => setFechaReanudacion(e.target.value)}
+                    />
+                  )}
                   <Button
                     variant="secondary"
                     size="sm"
@@ -503,13 +576,28 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
                 )}
 
               {esGestor && detalleTarea.estado === 'Completada' && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => handleTransicion(detalleTarea.id, 'finalizar')}
-                >
-                  Finalizar Definitivamente
-                </Button>
+                <div className={styles.pauseBox}>
+                  <input
+                    className={styles.pauseInput}
+                    placeholder="Observación si falta algo (opcional)..."
+                    value={motivoDevolucion}
+                    onChange={(e) => setMotivoDevolucion(e.target.value)}
+                  />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleTransicion(detalleTarea.id, 'devolver')}
+                  >
+                    Devolver a En proceso
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => handleTransicion(detalleTarea.id, 'finalizar')}
+                  >
+                    Finalizar Definitivamente
+                  </Button>
+                </div>
               )}
             </div>
 
@@ -541,8 +629,8 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
               <EvidenciasSection
                 tareaId={detalleTarea.id}
                 tareaEstado={detalleTarea.estado}
-                esTecnicoAsignado={esAsignadoEnDetalle}
-                userId={user.id}
+                esTecnicoLider={esLiderEnDetalle}
+                esGestor={esGestor}
                 onEstadoActualizado={() => refrescarDetalle(detalleTarea.id)}
               />
             )}

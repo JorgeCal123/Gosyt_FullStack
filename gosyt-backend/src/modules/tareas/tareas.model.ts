@@ -19,19 +19,31 @@ export type PrioridadTarea = (typeof PRIORIDADES_TAREA)[number];
 interface TareaAttributes {
   id: string;
   titulo: string;
-  descripcion?: string | null;
+  descripcion: string;
+  cliente: string;
+  telefono: string;
   prioridad: PrioridadTarea;
-  fecha_limite?: Date | null;
+  fecha_limite: Date;
   ubicacion?: string | null;
   estado: EstadoTarea;
   motivo_pausa?: string | null;
+  duracion_pausa?: string | null;
+  pausa_indefinida: boolean;
+  fecha_reanudacion_estimada?: Date | null;
   coordinador_id: string;
   empresa_id: string;
 }
 
 type TareaCreationAttributes = Optional<
   TareaAttributes,
-  'id' | 'descripcion' | 'fecha_limite' | 'ubicacion' | 'estado' | 'motivo_pausa'
+  | 'id'
+  | 'prioridad'
+  | 'ubicacion'
+  | 'estado'
+  | 'motivo_pausa'
+  | 'duracion_pausa'
+  | 'pausa_indefinida'
+  | 'fecha_reanudacion_estimada'
 >;
 
 export class Tarea
@@ -40,12 +52,17 @@ export class Tarea
 {
   public id!: string;
   public titulo!: string;
-  public descripcion!: string | null;
+  public descripcion!: string;
+  public cliente!: string;
+  public telefono!: string;
   public prioridad!: PrioridadTarea;
-  public fecha_limite!: Date | null;
+  public fecha_limite!: Date;
   public ubicacion!: string | null;
   public estado!: EstadoTarea;
   public motivo_pausa!: string | null;
+  public duracion_pausa!: string | null;
+  public pausa_indefinida!: boolean;
+  public fecha_reanudacion_estimada!: Date | null;
   public coordinador_id!: string;
   public empresa_id!: string;
 
@@ -66,17 +83,29 @@ Tarea.init(
     },
     descripcion: {
       type: DataTypes.TEXT,
-      allowNull: true,
+      allowNull: false,
+      defaultValue: 'Sin descripción',
+    },
+    cliente: {
+      type: DataTypes.STRING(150),
+      allowNull: false,
+      defaultValue: 'Cliente general',
+    },
+    telefono: {
+      type: DataTypes.STRING(50),
+      allowNull: false,
+      defaultValue: '0000000000',
     },
     prioridad: {
       type: DataTypes.STRING(20),
       allowNull: false,
-      defaultValue: 'Media',
+      defaultValue: 'Baja',
       validate: { isIn: [[...PRIORIDADES_TAREA]] },
     },
     fecha_limite: {
       type: DataTypes.DATE,
-      allowNull: true,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
     },
     ubicacion: {
       type: DataTypes.STRING(150),
@@ -90,6 +119,19 @@ Tarea.init(
     },
     motivo_pausa: {
       type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    duracion_pausa: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+    },
+    pausa_indefinida: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    fecha_reanudacion_estimada: {
+      type: DataTypes.DATE,
       allowNull: true,
     },
     coordinador_id: {

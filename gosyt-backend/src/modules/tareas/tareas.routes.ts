@@ -29,6 +29,11 @@ router.patch(
   controller.completar.bind(controller)
 );
 router.patch(
+  '/:id/devolver',
+  requirePermission(PERMISSIONS.TAREAS_FINALIZAR),
+  controller.devolver.bind(controller)
+);
+router.patch(
   '/:id/finalizar',
   requirePermission(PERMISSIONS.TAREAS_FINALIZAR),
   controller.finalizar.bind(controller)

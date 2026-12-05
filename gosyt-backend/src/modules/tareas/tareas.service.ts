@@ -11,7 +11,7 @@ import {
   PRIORIDADES_TAREA,
   Tarea,
 } from './tareas.model';
-import { AsignarTecnicosDTO, CreateTareaDTO, UpdateTareaDTO } from './tareas.dto';
+import { AsignarTecnicosDTO, CreateTareaDTO, PausarTareaDTO, UpdateTareaDTO } from './tareas.dto';
 
 export interface AuthUserContext {
   id: string;
@@ -21,10 +21,6 @@ export interface AuthUserContext {
 
 const notificacionesService = new NotificacionesService();
 
-/**
- * REQ_TAR_05: Retrasada es una condición calculada dinámicamente:
- * fecha_actual > fecha_limite AND estado != 'Finalizada'
- */
 export function calcularEstaRetrasada(tarea: Pick<Tarea, 'fecha_limite' | 'estado'>): boolean {
   if (!tarea.fecha_limite || tarea.estado === 'Finalizada') return false;
   return new Date() > new Date(tarea.fecha_limite);
@@ -77,9 +73,6 @@ export class TareasService {
     return tarea;
   }
 
-  /**
-   * TAR_ACT_11: Notifica vencimiento para tareas no finalizadas cuya fecha_limite ya pasó.
-   */
   private async verificarYNotificarVencimientos(tareas: Tarea[]): Promise<void> {
     for (const tarea of tareas) {
       if (calcularEstaRetrasada(tarea) && tarea.fecha_limite) {
@@ -153,18 +146,28 @@ export class TareasService {
 
   async crear(data: Partial<CreateTareaDTO>, user: AuthUserContext) {
     if (!user.empresa_id) throw new AppError('Usuario sin empresa asociada', 403);
-    if (!data.titulo || !data.titulo.trim()) {
-      throw new AppError('El título de la tarea es obligatorio', 400);
+    if (!data.titulo?.trim()) throw new AppError('El nombre/título de la tarea es obligatorio', 400);
+    if (!data.descripcion?.trim()) throw new AppError('La descripción de la tarea es obligatoria', 400);
+    if (!data.cliente?.trim()) throw new AppError('El cliente relacionado es obligatorio', 400);
+    if (!data.telefono?.trim()) throw new AppError('El teléfono de contacto es obligatorio', 400);
+    if (!data.fecha_limite) throw new AppError('La fecha límite es obligatoria', 400);
+
+    const fechaLimite = new Date(data.fecha_limite);
+    if (Number.isNaN(fechaLimite.getTime())) {
+      throw new AppError('La fecha límite no tiene un formato válido', 400);
     }
+
     if (data.prioridad && !PRIORIDADES_TAREA.includes(data.prioridad)) {
       throw new AppError('Prioridad no válida', 400);
     }
 
     const tarea = await Tarea.create({
       titulo: data.titulo.trim(),
-      descripcion: data.descripcion?.trim() ?? null,
-      prioridad: data.prioridad ?? 'Media',
-      fecha_limite: data.fecha_limite ? new Date(data.fecha_limite) : null,
+      descripcion: data.descripcion.trim(),
+      cliente: data.cliente.trim(),
+      telefono: data.telefono.trim(),
+      prioridad: data.prioridad ?? 'Baja',
+      fecha_limite: fechaLimite,
       ubicacion: data.ubicacion?.trim() ?? null,
       estado: 'Pendiente',
       coordinador_id: user.id,
@@ -182,14 +185,23 @@ export class TareasService {
     if (data.prioridad && !PRIORIDADES_TAREA.includes(data.prioridad)) {
       throw new AppError('Prioridad no válida', 400);
     }
+    if (data.descripcion !== undefined && !data.descripcion.trim()) {
+      throw new AppError('La descripción no puede quedar vacía', 400);
+    }
+    if (data.cliente !== undefined && !data.cliente.trim()) {
+      throw new AppError('El cliente no puede quedar vacío', 400);
+    }
+    if (data.telefono !== undefined && !data.telefono.trim()) {
+      throw new AppError('El teléfono no puede quedar vacío', 400);
+    }
 
     await tarea.update({
       ...(data.titulo !== undefined && { titulo: data.titulo.trim() }),
-      ...(data.descripcion !== undefined && { descripcion: data.descripcion?.trim() ?? null }),
+      ...(data.descripcion !== undefined && { descripcion: data.descripcion.trim() }),
+      ...(data.cliente !== undefined && { cliente: data.cliente.trim() }),
+      ...(data.telefono !== undefined && { telefono: data.telefono.trim() }),
       ...(data.prioridad !== undefined && { prioridad: data.prioridad }),
-      ...(data.fecha_limite !== undefined && {
-        fecha_limite: data.fecha_limite ? new Date(data.fecha_limite) : null,
-      }),
+      ...(data.fecha_limite !== undefined && { fecha_limite: new Date(data.fecha_limite) }),
       ...(data.ubicacion !== undefined && { ubicacion: data.ubicacion?.trim() ?? null }),
     });
 
@@ -274,9 +286,10 @@ export class TareasService {
   }
 
   /**
-   * TAR_ACT_06: Pausar tarea (solo técnico líder de esa tarea, estado En proceso, motivo obligatorio).
+   * TAR_ACT_06: Pausar tarea (solo técnico líder, estado En proceso).
+   * Exige motivo, duración y fecha específica o pausa indefinida.
    */
-  async pausar(tareaId: string, motivo: string | undefined, user: AuthUserContext) {
+  async pausar(tareaId: string, data: Partial<PausarTareaDTO>, user: AuthUserContext) {
     const tarea = await this.obtenerTareaConAcceso(tareaId, user);
 
     if (user.rol !== 'tecnico') {
@@ -292,11 +305,35 @@ export class TareasService {
     if (tarea.estado !== 'En proceso') {
       throw new AppError('Solo se puede pausar una tarea que esté En proceso', 409);
     }
-    if (!motivo || !motivo.trim()) {
+    if (!data.motivo?.trim()) {
       throw new AppError('Debes proporcionar un motivo obligatorio para pausar la tarea', 400);
     }
+    if (!data.duracion_pausa?.trim()) {
+      throw new AppError('Debes proporcionar la duración estimada de la pausa', 400);
+    }
 
-    await tarea.update({ estado: 'Pausada', motivo_pausa: motivo.trim() });
+    const pausaIndefinida = Boolean(data.pausa_indefinida);
+    let fechaReanudacion: Date | null = null;
+    if (!pausaIndefinida) {
+      if (!data.fecha_reanudacion_estimada) {
+        throw new AppError(
+          'Debes indicar una fecha específica de reanudación o marcar pausa indefinida',
+          400
+        );
+      }
+      fechaReanudacion = new Date(data.fecha_reanudacion_estimada);
+      if (Number.isNaN(fechaReanudacion.getTime())) {
+        throw new AppError('La fecha de reanudación estimada no es válida', 400);
+      }
+    }
+
+    await tarea.update({
+      estado: 'Pausada',
+      motivo_pausa: data.motivo.trim(),
+      duracion_pausa: data.duracion_pausa.trim(),
+      pausa_indefinida: pausaIndefinida,
+      fecha_reanudacion_estimada: fechaReanudacion,
+    });
 
     const destinatarios = await this.getDestinatariosTarea(tarea);
     await notificacionesService.crearMultiples({
@@ -305,14 +342,14 @@ export class TareasService {
       tarea_id: tarea.id,
       tipo: 'TAREA_PAUSADA',
       titulo: 'Tarea pausada',
-      mensaje: `La tarea "${tarea.titulo}" fue pausada. Motivo: ${motivo.trim()}`,
+      mensaje: `La tarea "${tarea.titulo}" fue pausada (${data.duracion_pausa.trim()}). Motivo: ${data.motivo.trim()}`,
     });
 
     return this.formatearTarea(tarea);
   }
 
   /**
-   * TAR_ACT_07: Reanudar tarea (técnico líder, coordinador o admin_empresa; estado Pausada -> En proceso).
+   * TAR_ACT_07: Reanudar tarea (técnico líder, coordinador o admin_empresa; Pausada -> En proceso).
    */
   async reanudar(tareaId: string, user: AuthUserContext) {
     const tarea = await this.obtenerTareaConAcceso(tareaId, user);
@@ -332,7 +369,13 @@ export class TareasService {
       throw new AppError('Solo se puede reanudar una tarea que esté Pausada', 409);
     }
 
-    await tarea.update({ estado: 'En proceso', motivo_pausa: null });
+    await tarea.update({
+      estado: 'En proceso',
+      motivo_pausa: null,
+      duracion_pausa: null,
+      pausa_indefinida: false,
+      fecha_reanudacion_estimada: null,
+    });
 
     const destinatarios = await this.getDestinatariosTarea(tarea);
     await notificacionesService.crearMultiples({
@@ -365,12 +408,18 @@ export class TareasService {
 
     if (tarea.estado !== 'En proceso' && tarea.estado !== 'Pausada') {
       throw new AppError(
-        'La tarea debe estar en un estado operativo válido (En proceso o Pausada) para completarse',
+        'La tarea debe estar en En proceso o Pausada para completarse',
         409
       );
     }
 
-    await tarea.update({ estado: 'Completada', motivo_pausa: null });
+    await tarea.update({
+      estado: 'Completada',
+      motivo_pausa: null,
+      duracion_pausa: null,
+      pausa_indefinida: false,
+      fecha_reanudacion_estimada: null,
+    });
 
     const destinatarios = await this.getDestinatariosTarea(tarea);
     await notificacionesService.crearMultiples({
@@ -380,6 +429,36 @@ export class TareasService {
       tipo: 'TAREA_COMPLETADA',
       titulo: 'Tarea completada',
       mensaje: `El técnico líder confirmó la finalización operativa de "${tarea.titulo}".`,
+    });
+
+    return this.formatearTarea(tarea);
+  }
+
+  /**
+   * Completada -> En proceso (cuando el coordinador/admin revisa y encuentra que falta algo).
+   */
+  async devolverAEnProceso(tareaId: string, motivo: string | undefined, user: AuthUserContext) {
+    const tarea = await this.obtenerTareaConAcceso(tareaId, user);
+
+    if (user.rol !== 'coordinador' && user.rol !== 'admin_empresa') {
+      throw new AppError('Solo un coordinador o administrador puede devolver la tarea a En proceso', 403);
+    }
+    if (tarea.estado !== 'Completada') {
+      throw new AppError('Solo se puede devolver a En proceso una tarea que esté Completada', 409);
+    }
+
+    await tarea.update({ estado: 'En proceso' });
+
+    const destinatarios = await this.getDestinatariosTarea(tarea);
+    await notificacionesService.crearMultiples({
+      usuario_ids: destinatarios,
+      empresa_id: tarea.empresa_id,
+      tarea_id: tarea.id,
+      tipo: 'TAREA_REANUDADA',
+      titulo: 'Tarea devuelta a En proceso',
+      mensaje: motivo?.trim()
+        ? `La tarea "${tarea.titulo}" volvió a En proceso. Observación: ${motivo.trim()}`
+        : `El coordinador devolvió la tarea "${tarea.titulo}" a En proceso para ajustes.`,
     });
 
     return this.formatearTarea(tarea);

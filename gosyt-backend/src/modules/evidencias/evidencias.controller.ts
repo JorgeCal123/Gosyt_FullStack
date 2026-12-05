@@ -14,7 +14,21 @@ export class EvidenciasController {
 
   async crear(req: Request, res: Response, next: NextFunction) {
     try {
-      res.status(201).json(await service.crear(String(req.params.tareaId), req.body ?? {}, req.user!));
+      const files = Array.isArray(req.files) ? req.files : undefined;
+      res
+        .status(201)
+        .json(await service.crear(String(req.params.tareaId), req.body ?? {}, req.user!, files));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async actualizar(req: Request, res: Response, next: NextFunction) {
+    try {
+      const files = Array.isArray(req.files) ? req.files : undefined;
+      res.json(
+        await service.actualizar(String(req.params.id), req.body ?? {}, req.user!, files)
+      );
     } catch (error) {
       next(error);
     }

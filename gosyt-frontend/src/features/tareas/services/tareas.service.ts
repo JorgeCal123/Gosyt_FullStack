@@ -1,5 +1,5 @@
 import { apiClient } from '../../../lib/apiClient';
-import type { AsignarTecnicosDTO, CreateTareaDTO, Tarea } from '../types';
+import type { AsignarTecnicosDTO, CreateTareaDTO, PausarTareaDTO, Tarea } from '../types';
 
 export const tareasService = {
   async listar(filtros?: { estado?: string; retrasada?: boolean }): Promise<Tarea[]> {
@@ -35,8 +35,8 @@ export const tareasService = {
     return response.data;
   },
 
-  async pausar(id: string, motivo: string): Promise<Tarea> {
-    const response = await apiClient.patch<Tarea>(`/tareas/${id}/pausar`, { motivo });
+  async pausar(id: string, data: PausarTareaDTO): Promise<Tarea> {
+    const response = await apiClient.patch<Tarea>(`/tareas/${id}/pausar`, data);
     return response.data;
   },
 
@@ -47,6 +47,11 @@ export const tareasService = {
 
   async completar(id: string): Promise<Tarea> {
     const response = await apiClient.patch<Tarea>(`/tareas/${id}/completar`);
+    return response.data;
+  },
+
+  async devolver(id: string, motivo?: string): Promise<Tarea> {
+    const response = await apiClient.patch<Tarea>(`/tareas/${id}/devolver`, { motivo });
     return response.data;
   },
 

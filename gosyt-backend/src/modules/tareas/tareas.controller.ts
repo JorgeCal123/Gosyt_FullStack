@@ -56,7 +56,7 @@ export class TareasController {
 
   async pausar(req: Request, res: Response, next: NextFunction) {
     try {
-      res.json(await service.pausar(String(req.params.id), req.body?.motivo, req.user!));
+      res.json(await service.pausar(String(req.params.id), req.body ?? {}, req.user!));
     } catch (error) {
       next(error);
     }
@@ -73,6 +73,14 @@ export class TareasController {
   async completar(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.completar(String(req.params.id), req.user!));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async devolver(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.json(await service.devolverAEnProceso(String(req.params.id), req.body?.motivo, req.user!));
     } catch (error) {
       next(error);
     }
