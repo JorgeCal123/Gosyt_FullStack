@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import styles from './UsuariosManagement.module.css';
 import { usuariosService } from '../../services/usuarios.service';
 import type {
@@ -498,16 +497,13 @@ export const UsuariosManagement: React.FC = () => {
         </Alert>
       )}
       {devTokens.length > 0 && (
-        <Alert variant="info" title="Tokens de Activación Generados (Modo Desarrollo)">
+        <Alert variant="info" title="Enlace de Activación Enviado">
           <div className={styles.tokenList}>
             {devTokens.map((t, i) => (
               <div key={i} className={styles.tokenRow}>
                 <span>
                   <strong>{t.correo}:</strong> <code>{t.token_activacion}</code>
                 </span>
-                <Link to={`/activar-cuenta?token=${t.token_activacion}&correo=${encodeURIComponent(t.correo)}`}>
-                  Ir a activar →
-                </Link>
               </div>
             ))}
           </div>

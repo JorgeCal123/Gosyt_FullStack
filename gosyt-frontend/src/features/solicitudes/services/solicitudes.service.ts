@@ -27,4 +27,16 @@ export const solicitudesService = {
     const response = await apiClient.post<RechazarSolicitudResponse>(`/solicitudes/${id}/rechazar`);
     return response.data;
   },
+
+  async eliminarRechazada(id: string): Promise<{ message: string }> {
+    const response = await apiClient.delete<{ message: string }>(`/solicitudes/${id}`);
+    return response.data;
+  },
+
+  async eliminarTodasRechazadas(): Promise<{ message: string; eliminadas: number }> {
+    const response = await apiClient.delete<{ message: string; eliminadas: number }>(
+      '/solicitudes/rechazadas'
+    );
+    return response.data;
+  },
 };

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../features/auth/context/AuthContext';
-import { Layout } from '../components/Layout/Layout';
+import { Layout, type LayoutNavItem } from '../components/Layout/Layout';
 import { SolicitudesList } from '../features/solicitudes/components/SolicitudesList/SolicitudesList';
 import { EmpresasResumenList } from '../features/empresas/components/EmpresasResumenList/EmpresasResumenList';
 import { MiEmpresaView } from '../features/empresas/components/MiEmpresaView/MiEmpresaView';
@@ -8,6 +8,10 @@ import { UserProfileCard } from '../features/usuarios/components/UserProfileCard
 import { UsuariosManagement } from '../features/usuarios/components/UsuariosManagement/UsuariosManagement';
 import { TareasPanel } from '../features/tareas/components/TareasPanel/TareasPanel';
 import { NotificacionesPanel } from '../features/notificaciones/components/NotificacionesPanel/NotificacionesPanel';
+import { PlanesManager } from '../features/planes/components/PlanesManager/PlanesManager';
+import { DashboardResumen } from '../features/dashboards/components/DashboardResumen/DashboardResumen';
+import { ReportesPanel } from '../features/reportes/components/ReportesPanel/ReportesPanel';
+import { notificacionesService } from '../features/notificaciones/services/notificaciones.service';
 import { Alert } from '../components/Alert/Alert';
 import {
   BuildingIcon,
@@ -16,103 +20,76 @@ import {
   CheckCircleIcon,
   ShieldIcon,
   ClockIcon,
+  KeyIcon,
 } from '../components/Icons';
 import styles from './Dashboard.module.css';
 
 export const Dashboard: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshProfile } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<string>(() => {
-    if (user?.rol === 'owner_gosyt') return 'solicitudes';
-    if (user?.rol === 'admin_empresa') return 'usuarios';
-    if (user?.rol === 'coordinador' || user?.rol === 'tecnico') return 'tareas';
-    return 'perfil';
-  });
+  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    notificacionesService
+      .listar(true)
+      .then((list) => setUnreadCount(list.length))
+      .catch(() => setUnreadCount(0));
+  }, [user, activeTab]);
+
+  const navItems: LayoutNavItem[] = useMemo(() => {
+    if (!user) return [];
+    const items: LayoutNavItem[] = [
+      { id: 'dashboard', label: 'Dashboard', icon: <ShieldIcon size={18} /> },
+    ];
+
+    if (user.rol === 'owner_gosyt') {
+      items.push(
+        { id: 'solicitudes', label: 'Solicitudes', icon: <CheckCircleIcon size={18} /> },
+        { id: 'empresas', label: 'Empresas Clientes', icon: <BuildingIcon size={18} /> },
+        { id: 'planes', label: 'Planes e Ingresos', icon: <KeyIcon size={18} /> }
+      );
+    }
+
+    if (user.rol === 'admin_empresa') {
+      items.push(
+        { id: 'usuarios', label: 'Usuarios y Cupos', icon: <UsersIcon size={18} /> },
+        { id: 'mi-empresa', label: 'Mi Empresa', icon: <BuildingIcon size={18} /> },
+        { id: 'planes', label: 'Planes y Pagos', icon: <KeyIcon size={18} /> }
+      );
+    }
+
+    if (user.rol === 'admin_empresa' || user.rol === 'coordinador' || user.rol === 'tecnico') {
+      items.push({
+        id: 'tareas',
+        label: user.rol === 'tecnico' ? 'Mis Tareas' : 'Tareas',
+        icon: <ClockIcon size={18} />,
+      });
+    }
+
+    items.push(
+      { id: 'reportes', label: 'Reportes', icon: <CheckCircleIcon size={18} /> },
+      { id: 'notificaciones', label: 'Notificaciones', icon: <ShieldIcon size={18} /> },
+      { id: 'perfil', label: 'Configuración / Perfil', icon: <UserIcon size={18} /> }
+    );
+
+    return items;
+  }, [user]);
 
   if (!user) return null;
 
   return (
-    <Layout user={user} onLogout={logout}>
+    <Layout
+      user={user}
+      navItems={navItems}
+      activeNavId={activeTab}
+      onSelectNav={setActiveTab}
+      unreadNotificationsCount={unreadCount}
+      onOpenNotifications={() => setActiveTab('notificaciones')}
+      onLogout={logout}
+    >
       <div className={styles.dashboardContainer}>
-        {/* Pestañas de navegación según el rol */}
-        <div className={styles.navigationTabs}>
-          {user.rol === 'owner_gosyt' && (
-            <>
-              <button
-                type="button"
-                className={`${styles.tabBtn} ${activeTab === 'solicitudes' ? styles.activeTab : ''}`}
-                onClick={() => setActiveTab('solicitudes')}
-              >
-                <CheckCircleIcon size={18} />
-                <span>Solicitudes de Prueba</span>
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.tabBtn} ${activeTab === 'empresas' ? styles.activeTab : ''}`}
-                onClick={() => setActiveTab('empresas')}
-              >
-                <BuildingIcon size={18} />
-                <span>Empresas Clientes</span>
-              </button>
-            </>
-          )}
-
-          {user.rol === 'admin_empresa' && (
-            <>
-              <button
-                type="button"
-                className={`${styles.tabBtn} ${activeTab === 'usuarios' ? styles.activeTab : ''}`}
-                onClick={() => setActiveTab('usuarios')}
-              >
-                <UsersIcon size={18} />
-                <span>Usuarios y Cupos</span>
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.tabBtn} ${activeTab === 'mi-empresa' ? styles.activeTab : ''}`}
-                onClick={() => setActiveTab('mi-empresa')}
-              >
-                <BuildingIcon size={18} />
-                <span>Mi Empresa</span>
-              </button>
-            </>
-          )}
-
-          {(user.rol === 'admin_empresa' ||
-            user.rol === 'coordinador' ||
-            user.rol === 'tecnico') && (
-            <button
-              type="button"
-              className={`${styles.tabBtn} ${activeTab === 'tareas' ? styles.activeTab : ''}`}
-              onClick={() => setActiveTab('tareas')}
-            >
-              <ClockIcon size={18} />
-              <span>{user.rol === 'tecnico' ? 'Mis Tareas' : 'Tareas'}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            className={`${styles.tabBtn} ${activeTab === 'notificaciones' ? styles.activeTab : ''}`}
-            onClick={() => setActiveTab('notificaciones')}
-          >
-            <ShieldIcon size={18} />
-            <span>Notificaciones</span>
-          </button>
-
-          <button
-            type="button"
-            className={`${styles.tabBtn} ${activeTab === 'perfil' ? styles.activeTab : ''}`}
-            onClick={() => setActiveTab('perfil')}
-          >
-            <UserIcon size={18} />
-            <span>Mi Perfil</span>
-          </button>
-        </div>
-
-        {/* Mensaje de bienvenida contextual */}
         <div className={styles.welcomeBanner}>
           <div className={styles.welcomeText}>
             <h1 className={styles.welcomeTitle}>
@@ -120,9 +97,9 @@ export const Dashboard: React.FC = () => {
             </h1>
             <p className={styles.welcomeSubtitle}>
               {user.rol === 'owner_gosyt' &&
-                'Panel del Superadministrador de la plataforma GoSYT. Gestión centralizada de solicitudes y empresas.'}
+                'Panel del Superadministrador de GoSYT. Gestión de solicitudes, empresas, planes e ingresos.'}
               {user.rol === 'admin_empresa' &&
-                'Panel del Administrador de Empresa. Gestiona empleados, cupos, carga masiva por Excel y tareas.'}
+                'Panel del Administrador de Empresa. Gestiona empleados, suscripciones Mercado Pago, tareas y reportes.'}
               {user.rol === 'coordinador' &&
                 'Panel del Coordinador de Operaciones. Tu acceso requiere plan activo en tu empresa.'}
               {user.rol === 'tecnico' &&
@@ -131,7 +108,6 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Notificaciones adicionales para roles operativos */}
         {(user.rol === 'coordinador' || user.rol === 'tecnico') && (
           <Alert variant="info" title="Suscripción Empresarial Activa" className={styles.roleAlert}>
             <div className={styles.roleAlertContent}>
@@ -144,10 +120,14 @@ export const Dashboard: React.FC = () => {
           </Alert>
         )}
 
-        {/* Renderizado del contenido según la pestaña seleccionada */}
         <div className={styles.tabContent}>
+          {activeTab === 'dashboard' && <DashboardResumen />}
           {user.rol === 'owner_gosyt' && activeTab === 'solicitudes' && <SolicitudesList />}
           {user.rol === 'owner_gosyt' && activeTab === 'empresas' && <EmpresasResumenList />}
+          {(user.rol === 'owner_gosyt' || user.rol === 'admin_empresa') &&
+            activeTab === 'planes' && (
+              <PlanesManager user={user} onPlanActualizado={() => refreshProfile()} />
+            )}
 
           {user.rol === 'admin_empresa' && activeTab === 'usuarios' && <UsuariosManagement />}
           {user.rol === 'admin_empresa' && activeTab === 'mi-empresa' && <MiEmpresaView />}
@@ -157,6 +137,7 @@ export const Dashboard: React.FC = () => {
             user.rol === 'tecnico') &&
             activeTab === 'tareas' && <TareasPanel user={user} />}
 
+          {activeTab === 'reportes' && <ReportesPanel rol={user.rol} />}
           {activeTab === 'notificaciones' && <NotificacionesPanel />}
           {activeTab === 'perfil' && <UserProfileCard usuario={user} />}
         </div>

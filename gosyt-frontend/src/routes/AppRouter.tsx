@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Login } from '../pages/Login';
 import { SolicitarDemo } from '../pages/SolicitarDemo';
 import { ActivateAccount } from '../pages/ActivateAccount';
+import { ForgotPassword } from '../pages/ForgotPassword';
 import { Dashboard } from '../pages/Dashboard';
 import { Empresas } from '../pages/Empresas';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -15,6 +16,7 @@ export const AppRouter: React.FC = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/solicitar-demo" element={<SolicitarDemo />} />
         <Route path="/activar-cuenta" element={<ActivateAccount />} />
+        <Route path="/recuperar-password" element={<ForgotPassword />} />
 
         {/* Rutas Protegidas */}
         <Route
