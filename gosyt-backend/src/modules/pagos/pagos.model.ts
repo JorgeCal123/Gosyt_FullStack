@@ -7,11 +7,19 @@ import { Usuario } from '../usuarios/usuarios.model';
 export const ESTADOS_PAGO = ['Pendiente', 'Aprobado', 'Rechazado'] as const;
 export type EstadoPago = (typeof ESTADOS_PAGO)[number];
 
+export interface DatosCompraPublica {
+  nombre_empresa: string;
+  nombre: string;
+  apellido: string;
+  correo: string;
+  telefono: string;
+}
+
 interface PagoAttributes {
   id: string;
-  empresa_id: string;
+  empresa_id: string | null;
   plan_id: string;
-  usuario_id: string;
+  usuario_id: string | null;
   valor_cop: number;
   estado: EstadoPago;
   referencia_externa: string;
@@ -19,25 +27,29 @@ interface PagoAttributes {
   init_point?: string | null;
   medio_pago: string;
   usuarios_mantener_ids?: string[] | null;
+  datos_registro?: DatosCompraPublica | null;
   fecha_confirmacion?: Date | null;
 }
 
 type PagoCreationAttributes = Optional<
   PagoAttributes,
   | 'id'
+  | 'empresa_id'
+  | 'usuario_id'
   | 'estado'
   | 'preferencia_mp_id'
   | 'init_point'
   | 'medio_pago'
   | 'usuarios_mantener_ids'
+  | 'datos_registro'
   | 'fecha_confirmacion'
 >;
 
 export class Pago extends Model<PagoAttributes, PagoCreationAttributes> implements PagoAttributes {
   public id!: string;
-  public empresa_id!: string;
+  public empresa_id!: string | null;
   public plan_id!: string;
-  public usuario_id!: string;
+  public usuario_id!: string | null;
   public valor_cop!: number;
   public estado!: EstadoPago;
   public referencia_externa!: string;
@@ -45,6 +57,7 @@ export class Pago extends Model<PagoAttributes, PagoCreationAttributes> implemen
   public init_point!: string | null;
   public medio_pago!: string;
   public usuarios_mantener_ids!: string[] | null;
+  public datos_registro!: DatosCompraPublica | null;
   public fecha_confirmacion!: Date | null;
 
   public readonly createdAt!: Date;
@@ -60,7 +73,7 @@ Pago.init(
     },
     empresa_id: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true,
       references: { model: Empresa, key: 'id' },
     },
     plan_id: {
@@ -70,7 +83,7 @@ Pago.init(
     },
     usuario_id: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true,
       references: { model: Usuario, key: 'id' },
     },
     valor_cop: {
@@ -102,6 +115,10 @@ Pago.init(
       defaultValue: 'Mercado Pago',
     },
     usuarios_mantener_ids: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    datos_registro: {
       type: DataTypes.JSONB,
       allowNull: true,
     },

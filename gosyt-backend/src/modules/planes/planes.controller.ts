@@ -4,6 +4,14 @@ import { PlanesService } from './planes.service';
 const service = new PlanesService();
 
 export class PlanesController {
+  async listarPublicos(_req: Request, res: Response, next: NextFunction) {
+    try {
+      res.json(await service.listarPublicos());
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async listar(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.listar(req.user!.rol));

@@ -9,6 +9,7 @@ import { AppError } from '../../core/errors/AppError';
 import { hashPassword } from '../../core/utils/hash';
 import { generateActivationToken } from '../../core/utils/token';
 import { isEmail } from '../../core/utils/validators';
+import { sendActivationEmail } from '../../core/utils/mailer';
 
 const CAMPOS_OBLIGATORIOS = [
   'nombre_empresa',
@@ -102,18 +103,52 @@ export class SolicitudService {
     solicitud.estado = 'Aceptada';
     await solicitud.save();
 
+    const emailResult = await sendActivationEmail({
+      to: solicitud.correo,
+      nombre: `${solicitud.nombre_solicitante} ${solicitud.apellido_solicitante}`.trim(),
+      nombreEmpresa: solicitud.nombre_empresa,
+      token,
+      tipo: 'prueba',
+    });
+
     const { password_hash, token_seguridad, token_expiracion, ...adminSeguro } = admin.toJSON();
-    return { empresa, admin: adminSeguro, token_activacion: token };
+    return {
+      empresa,
+      admin: adminSeguro,
+      token_activacion: token,
+      correo_enviado: emailResult.sent,
+    };
   }
 
-  // Rechazar: la solicitud se elimina de MongoDB y no queda rastro en PostgreSQL.
+  // Rechazar: la solicitud pasa a estado 'Rechazada' en MongoDB para quedar en la sección de rechazadas.
   async rechazar(id: string) {
     const solicitud = await Solicitud.findById(id);
     if (!solicitud) throw new AppError('Solicitud no encontrada', 404);
     if (solicitud.estado !== 'Pendiente') throw new AppError('La solicitud ya fue procesada', 409);
 
+    solicitud.estado = 'Rechazada';
+    await solicitud.save();
+    return { message: 'Solicitud marcada como Rechazada', solicitud };
+  }
+
+  // Eliminar una solicitud rechazada individualmente
+  async eliminarRechazada(id: string) {
+    const solicitud = await Solicitud.findById(id);
+    if (!solicitud) throw new AppError('Solicitud no encontrada', 404);
+    if (solicitud.estado !== 'Rechazada') {
+      throw new AppError('Solo se pueden eliminar solicitudes en estado Rechazada', 409);
+    }
     await solicitud.deleteOne();
-    return { message: 'Solicitud rechazada y eliminada' };
+    return { message: 'Solicitud rechazada eliminada definitivamente' };
+  }
+
+  // Eliminar todas las solicitudes rechazadas de MongoDB
+  async eliminarTodasRechazadas() {
+    const result = await Solicitud.deleteMany({ estado: 'Rechazada' });
+    return {
+      message: `Se eliminaron ${result.deletedCount ?? 0} solicitud(es) rechazada(s)`,
+      eliminadas: result.deletedCount ?? 0,
+    };
   }
 
   private async verificarCorreoLibre(correo: string) {

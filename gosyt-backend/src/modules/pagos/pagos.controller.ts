@@ -42,4 +42,21 @@ export class PagosController {
       next(error);
     }
   }
+
+  async iniciarCompraPublica(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.status(201).json(await service.iniciarCompraPublica(req.body ?? {}));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async confirmarCompraPublica(req: Request, res: Response, next: NextFunction) {
+    try {
+      const resultado = req.body?.resultado === 'Rechazado' ? 'Rechazado' : 'Aprobado';
+      res.json(await service.confirmarCompraPublica(String(req.params.id), resultado));
+    } catch (error) {
+      next(error);
+    }
+  }
 }

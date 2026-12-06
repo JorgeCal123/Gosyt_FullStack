@@ -26,6 +26,17 @@ export class PlanesService {
     return Plan.findAll({ where, order: [['precio_cop', 'ASC']] });
   }
 
+  async listarPublicos() {
+    await asegurarPlanesPorDefecto();
+    return Plan.findAll({
+      where: {
+        estado: 'Activo',
+        precio_cop: { [Op.gt]: 0 },
+      },
+      order: [['precio_cop', 'ASC']],
+    });
+  }
+
   async crear(data: Partial<CreatePlanDTO>) {
     if (!data.nombre?.trim()) throw new AppError('El nombre del plan es obligatorio', 400);
     if (typeof data.max_coordinadores !== 'number' || data.max_coordinadores < 0) {

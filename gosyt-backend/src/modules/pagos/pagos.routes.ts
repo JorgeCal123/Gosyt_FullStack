@@ -7,6 +7,9 @@ import { PERMISSIONS } from '../../core/permissions/permissions';
 const router = Router();
 const controller = new PagosController();
 
+router.post('/compra-publica/iniciar', controller.iniciarCompraPublica.bind(controller));
+router.post('/compra-publica/:id/confirmar', controller.confirmarCompraPublica.bind(controller));
+
 router.use(authMiddleware);
 
 router.get('/', requirePermission(PERMISSIONS.SUSCRIPCIONES_READ), controller.listar.bind(controller));

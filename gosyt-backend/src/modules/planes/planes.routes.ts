@@ -7,6 +7,8 @@ import { PERMISSIONS } from '../../core/permissions/permissions';
 const router = Router();
 const controller = new PlanesController();
 
+router.get('/publicos', controller.listarPublicos.bind(controller));
+
 router.use(authMiddleware);
 
 router.get('/', requirePermission(PERMISSIONS.SUSCRIPCIONES_READ), controller.listar.bind(controller));
