@@ -14,6 +14,8 @@ export const TIPOS_NOTIFICACION = [
   'INSUMO_SOLICITADO',
   'INSUMO_ACTUALIZADO',
   'COMENTARIO_NUEVO',
+  'NUEVA_COMPRA_PLAN',
+  'NUEVA_SOLICITUD_PRUEBA',
 ] as const;
 
 export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];

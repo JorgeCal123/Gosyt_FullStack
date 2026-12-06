@@ -1,6 +1,7 @@
 import { Transaction } from 'sequelize';
 import { AppError } from '../../../core/errors/AppError';
 import { generateActivationToken } from '../../../core/utils/token';
+import { sendActivationEmail } from '../../../core/utils/mailer';
 import { Usuario } from '../usuarios.model';
 
 export class UsuarioActivacionService {
@@ -13,11 +14,27 @@ export class UsuarioActivacionService {
   }
 
   /**
-   * Simula el envío del correo de activación mientras se conecta un proveedor SMTP real.
+   * Envía el correo de activación mediante nodemailer (con respaldo en consola si falta SMTP).
    */
-  notificarEnvioCorreo(correo: string, token: string): void {
-    const enlace = `/activar-cuenta?token=${token}`;
-    console.log(`[GoSYT Activación] Enlace para ${correo}: ${enlace}`);
+  notificarEnvioCorreo(
+    correo: string,
+    token: string,
+    extra?: {
+      nombre?: string;
+      nombreEmpresa?: string;
+      rol?: string;
+      expiresAt?: Date | string;
+    }
+  ): void {
+    void sendActivationEmail({
+      to: correo,
+      nombre: extra?.nombre || correo,
+      nombreEmpresa: extra?.nombreEmpresa,
+      rol: extra?.rol,
+      expiresAt: extra?.expiresAt,
+      token,
+      tipo: 'usuario',
+    });
   }
 
   /**
@@ -48,7 +65,11 @@ export class UsuarioActivacionService {
       { transaction }
     );
 
-    this.notificarEnvioCorreo(usuario.correo, token);
+    this.notificarEnvioCorreo(usuario.correo, token, {
+      nombre: `${usuario.nombre} ${usuario.apellido}`.trim(),
+      rol: usuario.rol,
+      expiresAt,
+    });
 
     return {
       token_activacion: token,

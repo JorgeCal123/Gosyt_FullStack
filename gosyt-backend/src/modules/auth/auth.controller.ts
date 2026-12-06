@@ -22,14 +22,20 @@ export class AuthController {
     }
   }
 
+  async activationPreview(req: Request, res: Response, next: NextFunction) {
+    try {
+      const token = typeof req.query.token === 'string' ? req.query.token : '';
+      res.json(await service.getActivationPreview(token));
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async forgotPassword(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await service.forgotPassword(req.body ?? {});
       res.json({
         message: result.message,
-        ...(env.nodeEnv === 'development' && result.token_recuperacion
-          ? { token_recuperacion: result.token_recuperacion }
-          : {}),
       });
     } catch (error) {
       next(error);
@@ -55,6 +61,14 @@ export class AuthController {
   async updateProfile(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.updateProfile(req.user!.id, req.body ?? {}));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async uploadAvatar(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.json(await service.uploadAvatar(req.user!.id, req.file));
     } catch (error) {
       next(error);
     }

@@ -5,6 +5,7 @@ import { AppError } from '../../core/errors/AppError';
 import { hashPassword } from '../../core/utils/hash';
 import { isUuid } from '../../core/utils/validators';
 import { Usuario } from './usuarios.model';
+import { Empresa } from '../empresas/empresa.model';
 import { CreateUsuarioDTO, RolEmpleado, UpdateUsuarioDTO } from './usuarios.dto';
 import {
   ROLES_EMPLEADO,
@@ -65,7 +66,12 @@ export class UsuarioService {
       return { usuario: usuarioSeguro, token_activacion: token };
     });
 
-    activacionService.notificarEnvioCorreo(datosValidados.correo, resultado.token_activacion);
+    const empresa = await Empresa.findByPk(empresaId, { attributes: ['nombre'] });
+    activacionService.notificarEnvioCorreo(datosValidados.correo, resultado.token_activacion, {
+      nombre: `${datosValidados.nombre} ${datosValidados.apellido}`.trim(),
+      nombreEmpresa: empresa?.nombre,
+      rol: datosValidados.rol,
+    });
     return resultado;
   }
 

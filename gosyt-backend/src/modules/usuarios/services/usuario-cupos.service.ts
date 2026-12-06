@@ -1,6 +1,7 @@
 import { Transaction } from 'sequelize';
 import { AppError } from '../../../core/errors/AppError';
 import { Empresa, PlanEmpresa } from '../../empresas/empresa.model';
+import { asegurarPlanesPorDefecto, Plan } from '../../planes/planes.model';
 import { Usuario } from '../usuarios.model';
 import { RolEmpleado } from '../usuarios.dto';
 
@@ -77,8 +78,12 @@ export class UsuarioCuposService {
     const empresa = await Empresa.findByPk(empresaId, { transaction });
     if (!empresa) throw new AppError('Empresa no encontrada', 404);
 
-    const plan: PlanEmpresa = empresa.plan ?? 'Prueba gratuita';
-    const config = CATALOGO_PLANES[plan] ?? CATALOGO_PLANES['Prueba gratuita'];
+    await asegurarPlanesPorDefecto();
+    const planNombre = (empresa.plan ?? 'Prueba gratuita') as PlanEmpresa;
+    const planDb = await Plan.findOne({ where: { nombre: planNombre }, transaction });
+    const configFallback = CATALOGO_PLANES[planNombre] ?? CATALOGO_PLANES['Prueba gratuita'];
+    const maxCoordinadores = planDb ? planDb.max_coordinadores : configFallback.coordinadores;
+    const maxTecnicos = planDb ? planDb.max_tecnicos : configFallback.tecnicos;
 
     const [coordinadoresUsados, tecnicosUsados] = await Promise.all([
       Usuario.count({
@@ -100,18 +105,18 @@ export class UsuarioCuposService {
     ]);
 
     return {
-      plan,
+      plan: planNombre,
       limites: {
-        coordinador: config.coordinadores,
-        tecnico: config.tecnicos,
+        coordinador: maxCoordinadores,
+        tecnico: maxTecnicos,
       },
       usados: {
         coordinador: coordinadoresUsados,
         tecnico: tecnicosUsados,
       },
       disponibles: {
-        coordinador: Math.max(0, config.coordinadores - coordinadoresUsados),
-        tecnico: Math.max(0, config.tecnicos - tecnicosUsados),
+        coordinador: Math.max(0, maxCoordinadores - coordinadoresUsados),
+        tecnico: Math.max(0, maxTecnicos - tecnicosUsados),
       },
     };
   }

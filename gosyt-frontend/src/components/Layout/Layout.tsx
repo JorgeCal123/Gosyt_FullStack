@@ -16,6 +16,7 @@ export interface LayoutProps {
     apellido: string;
     correo: string;
     rol: string;
+    avatar_url?: string | null;
     empresa?: {
       nombre: string;
       estado: string;
@@ -217,7 +218,20 @@ export const Layout: React.FC<LayoutProps> = ({
 
               <div className={styles.userPill}>
                 <div className={styles.userAvatar}>
-                  {user.nombre?.charAt(0).toUpperCase()}
+                  {user.avatar_url ? (
+                    <img
+                      src={user.avatar_url}
+                      alt={user.nombre}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        borderRadius: '9999px',
+                      }}
+                    />
+                  ) : (
+                    user.nombre?.charAt(0).toUpperCase()
+                  )}
                 </div>
                 <div className={styles.userMeta}>
                   <span className={styles.userName}>

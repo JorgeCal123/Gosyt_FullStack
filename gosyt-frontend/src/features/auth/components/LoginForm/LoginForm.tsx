@@ -111,9 +111,9 @@ export const LoginForm: React.FC = () => {
           </Link>
         </div>
         <div className={styles.tokenHelp}>
-          <span>¿Ya tienes un token de activación?</span>
-          <Link to="/activar-cuenta" className={styles.tokenLink}>
-            Activar cuenta / Cambiar contraseña
+          <span>¿Prefieres empezar sin esperar aprobación?</span>
+          <Link to="/comprar-plan" className={styles.tokenLink}>
+            Comprar Plan
           </Link>
         </div>
         <div className={styles.tokenHelp}>

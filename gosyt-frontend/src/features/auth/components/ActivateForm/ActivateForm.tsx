@@ -7,13 +7,21 @@ import { Input } from '../../../../components/Input/Input';
 import { Button } from '../../../../components/Button/Button';
 import { Alert } from '../../../../components/Alert/Alert';
 import { Badge } from '../../../../components/Badge/Badge';
-import { KeyIcon, CheckCircleIcon, EyeIcon, EyeOffIcon, BuildingIcon } from '../../../../components/Icons';
+import { KeyIcon, CheckCircleIcon, EyeIcon, EyeOffIcon, BuildingIcon, UserIcon } from '../../../../components/Icons';
 
 export interface CompanyPreviewData {
   nombre?: string;
   correo_contacto?: string;
   telefono?: string;
   estado?: string;
+}
+
+export interface UserPreviewData {
+  nombre: string;
+  apellido: string;
+  correo: string;
+  telefono: string;
+  rol: string;
 }
 
 interface ActivateFormProps {
@@ -29,12 +37,13 @@ export const ActivateForm: React.FC<ActivateFormProps> = ({ initialCompanyData }
   const [confirmarPassword, setConfirmarPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Datos informativos de la empresa (solo lectura según especificación)
-  const [companyInfo] = useState<CompanyPreviewData>(() => ({
-    nombre: searchParams.get('empresa') || initialCompanyData?.nombre || 'Empresa Registrada',
-    correo_contacto: searchParams.get('correo') || initialCompanyData?.correo_contacto || 'contacto@empresa.com',
-    telefono: searchParams.get('telefono') || initialCompanyData?.telefono || '3000000000',
-    estado: 'Prueba Gratuita Activa',
+  // Datos informativos de la empresa o usuario (solo lectura cargados desde el token o query params)
+  const [userInfo, setUserInfo] = useState<UserPreviewData | null>(null);
+  const [companyInfo, setCompanyInfo] = useState<CompanyPreviewData>(() => ({
+    nombre: searchParams.get('empresa') || initialCompanyData?.nombre || '—',
+    correo_contacto: searchParams.get('correo') || initialCompanyData?.correo_contacto || '—',
+    telefono: searchParams.get('telefono') || initialCompanyData?.telefono || '—',
+    estado: initialCompanyData?.estado || 'Pendiente de validar token',
   }));
 
   const [loading, setLoading] = useState(false);
@@ -47,6 +56,38 @@ export const ActivateForm: React.FC<ActivateFormProps> = ({ initialCompanyData }
       setToken(queryToken);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    const trimmed = token.trim();
+    if (trimmed.length < 16) return;
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await authService.getActivationPreview(trimmed);
+        if (!cancelled) {
+          if (res.usuario) {
+            setUserInfo(res.usuario);
+          }
+          if (res.empresa) {
+            setCompanyInfo({
+              nombre: res.empresa.nombre,
+              correo_contacto: res.empresa.correo_contacto,
+              telefono: res.empresa.telefono,
+              estado: `${res.empresa.plan} (${res.empresa.estado})`,
+            });
+          }
+        }
+      } catch {
+        // Si el token aún está incompleto o inválido, se valida al enviar el formulario
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [token]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,45 +124,82 @@ export const ActivateForm: React.FC<ActivateFormProps> = ({ initialCompanyData }
     }
   };
 
+  const esEmpleado = userInfo !== null && userInfo.rol !== 'admin_empresa';
+  const rolLabel =
+    userInfo?.rol === 'coordinador'
+      ? 'Coordinador'
+      : userInfo?.rol === 'tecnico'
+      ? 'Técnico'
+      : userInfo?.rol || 'Usuario';
+
   return (
     <div className={styles.wrapper}>
       <div className={styles.header}>
         <div className={styles.iconCircle}>
           <KeyIcon size={28} />
         </div>
-        <h2 className={styles.title}>Activar Cuenta de Administrador</h2>
+        <h2 className={styles.title}>
+          {esEmpleado ? `Activar Cuenta de ${rolLabel}` : 'Activar Cuenta de Administrador'}
+        </h2>
         <p className={styles.subtitle}>
-          Completa la creación de tu contraseña para acceder a la administración de tu empresa.
+          {esEmpleado
+            ? `Completa la creación de tu contraseña para acceder a ${companyInfo.nombre !== '—' ? companyInfo.nombre : 'tu empresa'} en GoSYT.`
+            : 'Completa la creación de tu contraseña para acceder a la administración de tu empresa.'}
         </p>
       </div>
 
-      {/* Sección de Datos de la Empresa (Solo Lectura) */}
+      {/* Sección de Datos (Dinámica según rol: Empresa para admin_empresa, Usuario para coordinador/tecnico) */}
       <div className={styles.companyCard}>
         <div className={styles.companyHeader}>
           <div className={styles.companyHeaderTitle}>
-            <BuildingIcon size={18} />
-            <span>Datos de la Empresa</span>
+            {esEmpleado ? <UserIcon size={18} /> : <BuildingIcon size={18} />}
+            <span>{esEmpleado ? 'Datos del Usuario' : 'Datos de la Empresa'}</span>
           </div>
           <Badge variant="warning" size="sm">Solo lectura</Badge>
         </div>
-        <div className={styles.companyGrid}>
-          <div className={styles.companyField}>
-            <span className={styles.fieldLabel}>Nombre Comercial</span>
-            <span className={styles.fieldValue}>{companyInfo.nombre}</span>
+        {esEmpleado && userInfo ? (
+          <div className={styles.companyGrid}>
+            <div className={styles.companyField}>
+              <span className={styles.fieldLabel}>Nombre Completo</span>
+              <span className={styles.fieldValue}>
+                {userInfo.nombre} {userInfo.apellido}
+              </span>
+            </div>
+            <div className={styles.companyField}>
+              <span className={styles.fieldLabel}>Correo</span>
+              <span className={styles.fieldValue}>{userInfo.correo}</span>
+            </div>
+            <div className={styles.companyField}>
+              <span className={styles.fieldLabel}>Teléfono</span>
+              <span className={styles.fieldValue}>{userInfo.telefono}</span>
+            </div>
+            <div className={styles.companyField}>
+              <span className={styles.fieldLabel}>Rol / Empresa</span>
+              <Badge variant="info" size="sm">
+                {rolLabel} · {companyInfo.nombre}
+              </Badge>
+            </div>
           </div>
-          <div className={styles.companyField}>
-            <span className={styles.fieldLabel}>Correo de Contacto</span>
-            <span className={styles.fieldValue}>{companyInfo.correo_contacto}</span>
+        ) : (
+          <div className={styles.companyGrid}>
+            <div className={styles.companyField}>
+              <span className={styles.fieldLabel}>Nombre Comercial</span>
+              <span className={styles.fieldValue}>{companyInfo.nombre}</span>
+            </div>
+            <div className={styles.companyField}>
+              <span className={styles.fieldLabel}>Correo de Contacto</span>
+              <span className={styles.fieldValue}>{companyInfo.correo_contacto}</span>
+            </div>
+            <div className={styles.companyField}>
+              <span className={styles.fieldLabel}>Teléfono</span>
+              <span className={styles.fieldValue}>{companyInfo.telefono}</span>
+            </div>
+            <div className={styles.companyField}>
+              <span className={styles.fieldLabel}>Estado Inicial</span>
+              <Badge variant="success" size="sm">{companyInfo.estado}</Badge>
+            </div>
           </div>
-          <div className={styles.companyField}>
-            <span className={styles.fieldLabel}>Teléfono</span>
-            <span className={styles.fieldValue}>{companyInfo.telefono}</span>
-          </div>
-          <div className={styles.companyField}>
-            <span className={styles.fieldLabel}>Estado Inicial</span>
-            <Badge variant="success" size="sm">{companyInfo.estado}</Badge>
-          </div>
-        </div>
+        )}
       </div>
 
       {errorMsg && (

@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import styles from './ActivationTokenModal.module.css';
 import { Modal } from '../../../../components/Modal/Modal';
 import { Button } from '../../../../components/Button/Button';
 import { Alert } from '../../../../components/Alert/Alert';
 import { Badge } from '../../../../components/Badge/Badge';
-import { CopyIcon, CheckIcon, KeyIcon, BuildingIcon, UserIcon } from '../../../../components/Icons';
+import { CopyIcon, CheckIcon, BuildingIcon, UserIcon } from '../../../../components/Icons';
 import type { AceptarSolicitudResponse } from '../../types';
 
 interface ActivationTokenModalProps {
@@ -15,7 +14,6 @@ interface ActivationTokenModalProps {
 
 export const ActivationTokenModal: React.FC<ActivationTokenModalProps> = ({ data, onClose }) => {
   const [copied, setCopied] = useState(false);
-  const navigate = useNavigate();
 
   if (!data) return null;
 
@@ -25,17 +23,6 @@ export const ActivationTokenModal: React.FC<ActivationTokenModalProps> = ({ data
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     }
-  };
-
-  const handleGoToActivation = () => {
-    const params = new URLSearchParams();
-    if (data.token_activacion) params.set('token', data.token_activacion);
-    if (data.empresa?.nombre) params.set('empresa', data.empresa.nombre);
-    if (data.empresa?.correo_contacto) params.set('correo', data.empresa.correo_contacto);
-    if (data.empresa?.telefono) params.set('telefono', data.empresa.telefono);
-
-    onClose();
-    navigate(`/activar-cuenta?${params.toString()}`);
   };
 
   return (
@@ -49,13 +36,7 @@ export const ActivationTokenModal: React.FC<ActivationTokenModalProps> = ({ data
           <Button variant="secondary" onClick={onClose}>
             Cerrar
           </Button>
-          <Button
-            variant="primary"
-            onClick={handleGoToActivation}
-            leftIcon={<KeyIcon size={16} />}
-          >
-            Ir a Crear Contraseña
-          </Button>
+
         </>
       }
     >
@@ -114,8 +95,19 @@ export const ActivationTokenModal: React.FC<ActivationTokenModalProps> = ({ data
             </div>
 
             <p className={styles.devNote}>
-              💡 <strong>Aviso de entorno:</strong> Mientras el sistema de envío de correos no esté activo,
-              este token se expone en pantalla para que el <strong>admin_empresa</strong> pueda establecer su contraseña antes de iniciar sesión.
+              {data.correo_enviado ? (
+                <>
+                  <strong>Correo enviado:</strong> También enviamos este token de activación a{' '}
+                  <strong>{data.admin?.correo}</strong> para que el administrador cree su contraseña.
+                </>
+              ) : (
+                <>
+                  <strong>Aviso:</strong> Este token se muestra en pantalla para activar la cuenta del{' '}
+                  <strong>admin_empresa</strong>. Configura las variables <code>SMTP_*</code> en{' '}
+                  <code>.env</code> para enviarlo también automáticamente al correo{' '}
+                  <strong>{data.admin?.correo}</strong>.
+                </>
+              )}
             </p>
           </div>
         )}

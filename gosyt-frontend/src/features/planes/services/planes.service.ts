@@ -2,6 +2,11 @@ import { apiClient } from '../../../lib/apiClient';
 import type { ImpactoDowngrade, Plan } from '../types';
 
 export const planesService = {
+  async listarPublicos(): Promise<Plan[]> {
+    const response = await apiClient.get<Plan[]>('/planes/publicos');
+    return response.data;
+  },
+
   async listar(): Promise<Plan[]> {
     const response = await apiClient.get<Plan[]>('/planes');
     return response.data;

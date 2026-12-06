@@ -1,9 +1,18 @@
+import path from 'path';
+import fs from 'fs';
+import crypto from 'crypto';
 import { Usuario } from '../usuarios/usuarios.model';
 import { Empresa } from '../empresas/empresa.model';
 import { comparePassword, hashPassword } from '../../core/utils/hash';
 import { signToken } from '../../core/utils/jwt';
 import { generateActivationToken, hashToken } from '../../core/utils/token';
 import { isEmail } from '../../core/utils/validators';
+import { sendPasswordResetEmail } from '../../core/utils/mailer';
+import {
+  deleteFromCloudinary,
+  isCloudinaryConfigured,
+  uploadBufferToCloudinary,
+} from '../../core/utils/cloudinary';
 import { AppError } from '../../core/errors/AppError';
 import { Rol } from '../../core/permissions/permissions';
 import {
@@ -118,6 +127,49 @@ export class AuthService {
     return { message: 'Contraseña creada correctamente. Ya puedes iniciar sesión.' };
   }
 
+  async getActivationPreview(token: string) {
+    if (!token?.trim()) {
+      throw new AppError('El token de activación es obligatorio', 400);
+    }
+
+    const usuario = await Usuario.findOne({
+      where: {
+        token_seguridad: hashToken(token.trim()),
+        estado_credenciales: 'PENDIENTE_CREACION',
+      },
+      include: [
+        {
+          association: 'empresa',
+          attributes: ['nombre', 'correo_contacto', 'telefono', 'estado', 'plan'],
+        },
+      ],
+    });
+
+    if (!usuario || !usuario.token_expiracion || new Date(usuario.token_expiracion) < new Date()) {
+      throw new AppError('El token no es válido o ya venció', 404);
+    }
+
+    const empresa = (usuario as unknown as { empresa?: Empresa | null }).empresa ?? null;
+    return {
+      usuario: {
+        nombre: usuario.nombre,
+        apellido: usuario.apellido,
+        correo: usuario.correo,
+        telefono: usuario.telefono,
+        rol: usuario.rol,
+      },
+      empresa: empresa
+        ? {
+            nombre: empresa.nombre,
+            correo_contacto: empresa.correo_contacto,
+            telefono: empresa.telefono,
+            estado: empresa.estado,
+            plan: empresa.plan,
+          }
+        : null,
+    };
+  }
+
   async forgotPassword(data: Partial<ForgotPasswordDTO>) {
     if (!data.correo?.trim()) {
       throw new AppError('El correo electrónico es obligatorio', 400);
@@ -141,7 +193,7 @@ export class AuthService {
       token_expiracion: expiresAt,
     });
 
-    console.log(`[GoSYT Recuperación] Enlace para ${correo}: /recuperar-password?token=${token}`);
+    await sendPasswordResetEmail({ to: correo, token });
 
     return {
       message:
@@ -218,6 +270,10 @@ export class AuthService {
     });
     if (!usuario) throw new AppError('Usuario no encontrado', 404);
 
+    if (data.avatar_url === null && usuario.avatarPublicId) {
+      await deleteFromCloudinary(usuario.avatarPublicId, 'image');
+    }
+
     await usuario.update({
       ...(data.nombre !== undefined && data.nombre.trim() && { nombre: data.nombre.trim() }),
       ...(data.apellido !== undefined && data.apellido.trim() && { apellido: data.apellido.trim() }),
@@ -226,9 +282,56 @@ export class AuthService {
       ...(data.tipo_documento !== undefined && {
         tipo_documento: data.tipo_documento.trim().toUpperCase(),
       }),
-      ...(data.avatar_url !== undefined && { avatar_url: data.avatar_url }),
+      ...(data.avatar_url !== undefined && {
+        avatar_url: data.avatar_url,
+        ...(data.avatar_url === null ? { avatarPublicId: null } : {}),
+      }),
     });
 
+    return usuario;
+  }
+
+  async uploadAvatar(userId: string, file?: Express.Multer.File) {
+    if (!file) {
+      throw new AppError('Debes adjuntar una imagen para tu foto de perfil', 400);
+    }
+    if (!file.mimetype.startsWith('image/')) {
+      throw new AppError('El archivo debe ser una imagen válida (JPG, PNG, WEBP, etc.)', 400);
+    }
+
+    const usuario = await Usuario.findByPk(userId, {
+      attributes: { exclude: ['password_hash', 'token_seguridad', 'token_expiracion'] },
+      include: [{ association: 'empresa' }],
+    });
+    if (!usuario) throw new AppError('Usuario no encontrado', 404);
+
+    if (isCloudinaryConfigured()) {
+      if (usuario.avatarPublicId) {
+        await deleteFromCloudinary(usuario.avatarPublicId, 'image');
+      }
+      const uploaded = await uploadBufferToCloudinary(file.buffer, {
+        folder: 'gosyt/avatars',
+        resourceType: 'image',
+      });
+      await usuario.update({
+        avatar_url: uploaded.url,
+        avatarPublicId: uploaded.publicId,
+      });
+      return usuario;
+    }
+
+    const avatarsDir = path.resolve(process.cwd(), 'uploads', 'avatars');
+    if (!fs.existsSync(avatarsDir)) {
+      fs.mkdirSync(avatarsDir, { recursive: true });
+    }
+    const ext = path.extname(file.originalname).toLowerCase() || '.png';
+    const fileName = `${crypto.randomUUID()}${ext}`;
+    fs.writeFileSync(path.join(avatarsDir, fileName), file.buffer);
+
+    await usuario.update({
+      avatar_url: `/uploads/avatars/${fileName}`,
+      avatarPublicId: null,
+    });
     return usuario;
   }
 

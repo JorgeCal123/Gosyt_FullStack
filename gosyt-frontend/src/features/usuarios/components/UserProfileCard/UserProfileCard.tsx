@@ -23,7 +23,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({ usuario }) => 
   const [telefono, setTelefono] = useState(usuario.telefono || '');
   const [tipoDocumento, setTipoDocumento] = useState(usuario.tipo_documento || 'CC');
   const [cedula, setCedula] = useState(usuario.cedula || '');
-  const [avatarUrl, setAvatarUrl] = useState(usuario.avatar_url || '');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [passwordActual, setPasswordActual] = useState('');
   const [nuevaPassword, setNuevaPassword] = useState('');
@@ -75,7 +75,6 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({ usuario }) => 
         telefono,
         tipo_documento: tipoDocumento,
         cedula,
-        avatar_url: avatarUrl.trim() || null,
       });
       await refreshProfile();
       setSuccessMsg('Información de perfil actualizada correctamente.');
@@ -83,6 +82,39 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({ usuario }) => 
       setErrorMsg(getApiErrorMessage(err, 'No se pudo actualizar el perfil'));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setUploadingAvatar(true);
+    try {
+      await authService.uploadAvatar(file);
+      await refreshProfile();
+      setSuccessMsg('Foto de perfil actualizada correctamente.');
+    } catch (err) {
+      setErrorMsg(getApiErrorMessage(err, 'No se pudo subir la foto de perfil'));
+    } finally {
+      setUploadingAvatar(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setUploadingAvatar(true);
+    try {
+      await authService.updateProfile({ avatar_url: null });
+      await refreshProfile();
+      setSuccessMsg('Foto de perfil eliminada.');
+    } catch (err) {
+      setErrorMsg(getApiErrorMessage(err, 'No se pudo eliminar la foto de perfil'));
+    } finally {
+      setUploadingAvatar(false);
     }
   };
 
@@ -204,12 +236,46 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({ usuario }) => 
               onChange={(e) => setTipoDocumento(e.target.value)}
             />
             <Input label="Número de Documento" value={cedula} onChange={(e) => setCedula(e.target.value)} />
-            <Input
-              label="URL de Foto de Perfil"
-              placeholder="https://.../avatar.jpg"
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--color-text-main)' }}>
+                Foto de Perfil
+              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '8px 14px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--color-border-strong)',
+                    background: 'var(--color-surface-subtle)',
+                    fontSize: '0.875rem',
+                    fontWeight: 500,
+                    cursor: uploadingAvatar ? 'wait' : 'pointer',
+                  }}
+                >
+                  {uploadingAvatar ? 'Subiendo...' : 'Seleccionar imagen'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarFileChange}
+                    disabled={uploadingAvatar}
+                    style={{ display: 'none' }}
+                  />
+                </label>
+                {usuario.avatar_url && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={uploadingAvatar}
+                    onClick={handleRemoveAvatar}
+                  >
+                    Quitar foto
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <Button type="submit" variant="primary" loading={loading}>

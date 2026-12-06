@@ -10,6 +10,9 @@ import { hashPassword } from '../../core/utils/hash';
 import { generateActivationToken } from '../../core/utils/token';
 import { isEmail } from '../../core/utils/validators';
 import { sendActivationEmail } from '../../core/utils/mailer';
+import { NotificacionesService } from '../notificaciones/notificaciones.service';
+
+const notificacionesService = new NotificacionesService();
 
 const CAMPOS_OBLIGATORIOS = [
   'nombre_empresa',
@@ -36,13 +39,29 @@ export class SolicitudService {
     const pendiente = await Solicitud.findOne({ correo, estado: 'Pendiente' });
     if (pendiente) throw new AppError('Ya existe una solicitud pendiente con ese correo', 409);
 
-    return Solicitud.create({
+    const solicitud = await Solicitud.create({
       nombre_empresa: data.nombre_empresa!.trim(),
       nombre_solicitante: data.nombre_solicitante!.trim(),
       apellido_solicitante: data.apellido_solicitante!.trim(),
       correo,
       telefono: data.telefono!.trim(),
     });
+
+    const owners = await Usuario.findAll({
+      where: { rol: 'owner_gosyt', estado_habilitacion: 'Activo' },
+      attributes: ['id', 'empresa_id'],
+    });
+    if (owners.length > 0 && owners[0].empresa_id) {
+      await notificacionesService.crearMultiples({
+        usuario_ids: owners.map((o) => o.id),
+        empresa_id: owners[0].empresa_id,
+        tipo: 'NUEVA_SOLICITUD_PRUEBA',
+        titulo: 'Nueva solicitud de prueba gratuita',
+        mensaje: `La empresa "${solicitud.nombre_empresa}" solicitó una prueba gratuita. Solicitante: ${solicitud.nombre_solicitante} ${solicitud.apellido_solicitante} (${solicitud.correo}, Tel: ${solicitud.telefono}).`,
+      });
+    }
+
+    return solicitud;
   }
 
   async listar(estado?: string) {

@@ -4,6 +4,10 @@ import crypto from 'crypto';
 import { sequelize } from '../../config/database';
 import { AppError } from '../../core/errors/AppError';
 import { isUuid } from '../../core/utils/validators';
+import {
+  isCloudinaryConfigured,
+  uploadBufferToCloudinary,
+} from '../../core/utils/cloudinary';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { AsignacionTarea, Tarea } from '../tareas/tareas.model';
 import { AuthUserContext } from '../tareas/tareas.service';
@@ -68,7 +72,7 @@ export class EvidenciasService {
     return tarea;
   }
 
-  private procesarArchivosSubidos(
+  private async procesarArchivosSubidos(
     files: Express.Multer.File[] | undefined,
     archivosJson: ArchivoInputDTO[] | undefined,
     rutaSimple?: string,
@@ -78,7 +82,8 @@ export class EvidenciasService {
     const rechazados: Array<{ nombre: string; motivo: string }> = [];
 
     if (files && files.length > 0) {
-      if (!fs.existsSync(UPLOAD_DIR)) {
+      const usarCloudinary = isCloudinaryConfigured();
+      if (!usarCloudinary && !fs.existsSync(UPLOAD_DIR)) {
         fs.mkdirSync(UPLOAD_DIR, { recursive: true });
       }
 
@@ -99,18 +104,33 @@ export class EvidenciasService {
           continue;
         }
 
-        const nombreInterno = `${crypto.randomUUID()}${ext}`;
-        const rutaFisica = path.join(UPLOAD_DIR, nombreInterno);
-        fs.writeFileSync(rutaFisica, file.buffer);
+        if (usarCloudinary) {
+          const uploaded = await uploadBufferToCloudinary(file.buffer, {
+            folder: 'gosyt/evidencias',
+            resourceType: 'auto',
+          });
+          validos.push({
+            nombre_original: file.originalname,
+            nombre_interno: uploaded.publicId,
+            tipo_mime: file.mimetype || 'application/octet-stream',
+            extension: ext.replace('.', ''),
+            tamano: file.size,
+            ruta_url: uploaded.url,
+          });
+        } else {
+          const nombreInterno = `${crypto.randomUUID()}${ext}`;
+          const rutaFisica = path.join(UPLOAD_DIR, nombreInterno);
+          fs.writeFileSync(rutaFisica, file.buffer);
 
-        validos.push({
-          nombre_original: file.originalname,
-          nombre_interno: nombreInterno,
-          tipo_mime: file.mimetype || 'application/octet-stream',
-          extension: ext.replace('.', ''),
-          tamano: file.size,
-          ruta_url: `/uploads/evidencias/${nombreInterno}`,
-        });
+          validos.push({
+            nombre_original: file.originalname,
+            nombre_interno: nombreInterno,
+            tipo_mime: file.mimetype || 'application/octet-stream',
+            extension: ext.replace('.', ''),
+            tamano: file.size,
+            ruta_url: `/uploads/evidencias/${nombreInterno}`,
+          });
+        }
       }
     }
 
@@ -177,7 +197,7 @@ export class EvidenciasService {
       throw new AppError('No se pueden registrar evidencias en una tarea finalizada', 409);
     }
 
-    const { validos, rechazados } = this.procesarArchivosSubidos(
+    const { validos, rechazados } = await this.procesarArchivosSubidos(
       files,
       data.archivos,
       data.ruta_archivo,
@@ -285,7 +305,7 @@ export class EvidenciasService {
       throw new AppError('No se pueden modificar evidencias de una tarea finalizada', 409);
     }
 
-    const { validos, rechazados } = this.procesarArchivosSubidos(files, data.archivos);
+    const { validos, rechazados } = await this.procesarArchivosSubidos(files, data.archivos);
 
     await sequelize.transaction(async (t) => {
       await evidencia.update(

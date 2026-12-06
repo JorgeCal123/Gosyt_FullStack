@@ -41,10 +41,8 @@ export const ForgotPassword: React.FC = () => {
     try {
       const res = await authService.forgotPassword(correo);
       setSuccessMsg(res.message);
-      if (res.token_recuperacion) {
-        setToken(res.token_recuperacion);
-        setStep('reset');
-      }
+      setToken('');
+      setStep('reset');
     } catch (err) {
       setErrorMsg(getApiErrorMessage(err, 'No se pudo procesar la recuperación'));
     } finally {

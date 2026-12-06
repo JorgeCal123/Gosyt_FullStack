@@ -1,5 +1,11 @@
 import { apiClient } from '../../../lib/apiClient';
-import type { IniciarSuscripcionResponse, Pago } from '../types';
+import type {
+  CompraPublicaPayload,
+  ConfirmarCompraPublicaResponse,
+  IniciarCompraPublicaResponse,
+  IniciarSuscripcionResponse,
+  Pago,
+} from '../types';
 
 export const pagosService = {
   async listar(): Promise<Pago[]> {
@@ -27,6 +33,27 @@ export const pagosService = {
       resultado,
       usuarios_mantener_ids,
     });
+    return response.data;
+  },
+
+  async iniciarCompraPublica(
+    payload: CompraPublicaPayload
+  ): Promise<IniciarCompraPublicaResponse> {
+    const response = await apiClient.post<IniciarCompraPublicaResponse>(
+      '/pagos/compra-publica/iniciar',
+      payload
+    );
+    return response.data;
+  },
+
+  async confirmarCompraPublica(
+    pagoId: string,
+    resultado: 'Aprobado' | 'Rechazado'
+  ): Promise<ConfirmarCompraPublicaResponse> {
+    const response = await apiClient.post<ConfirmarCompraPublicaResponse>(
+      `/pagos/compra-publica/${pagoId}/confirmar`,
+      { resultado }
+    );
     return response.data;
   },
 };

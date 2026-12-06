@@ -29,6 +29,7 @@ export interface AceptarSolicitudResponse {
   empresa: Empresa;
   admin: Usuario;
   token_activacion?: string;
+  correo_enviado?: boolean;
 }
 
 export interface RechazarSolicitudResponse {

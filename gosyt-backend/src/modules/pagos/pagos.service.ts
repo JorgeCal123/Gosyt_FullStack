@@ -414,7 +414,7 @@ export class PagosService {
             empresa_id: empresaCreada.id,
             tipo: 'NUEVA_COMPRA_PLAN',
             titulo: 'Nueva compra directa de plan',
-            mensaje: `La empresa "${empresaCreada.nombre}" compró el plan "${plan.nombre}" ($${plan.precio_cop.toLocaleString('es-CO')} COP).`,
+            mensaje: `La empresa "${empresaCreada.nombre}" compró el plan "${plan.nombre}" ($${plan.precio_cop.toLocaleString('es-CO')} COP). Contacto: ${datos.nombre} ${datos.apellido} (${datos.correo}, Tel: ${datos.telefono}).`,
           },
           t
         );
