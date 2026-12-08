@@ -89,13 +89,33 @@ export const ComentariosSection: React.FC<Props> = ({ tareaId, tareaEstado, user
               </button>
             </div>
           )}
-          <Input
-            label="Comentario"
-            placeholder="Escribe un comentario en el hilo..."
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            required
-          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--color-text-main)' }}>
+              Comentario *
+            </label>
+            <textarea
+              rows={3}
+              placeholder="Escribe un comentario en el hilo..."
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              required
+              style={{
+                width: '100%',
+                minHeight: 90,
+                maxHeight: 190,
+                overflowY: 'auto',
+                resize: 'vertical',
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text-main)',
+                fontFamily: 'inherit',
+                fontSize: 'var(--font-size-sm)',
+                lineHeight: 1.5,
+              }}
+            />
+          </div>
           <Input
             label="Imagen adjunta (URL opcional)"
             placeholder="https://.../foto.png"

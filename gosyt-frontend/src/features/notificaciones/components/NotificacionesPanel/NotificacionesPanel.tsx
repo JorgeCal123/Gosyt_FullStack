@@ -9,7 +9,13 @@ import { Badge } from '../../../../components/Badge/Badge';
 import { Alert } from '../../../../components/Alert/Alert';
 import { CheckCircleIcon, RefreshIcon } from '../../../../components/Icons';
 
-export const NotificacionesPanel: React.FC = () => {
+interface NotificacionesPanelProps {
+  onNavigateFromNotification?: (n: Notificacion) => void;
+}
+
+export const NotificacionesPanel: React.FC<NotificacionesPanelProps> = ({
+  onNavigateFromNotification,
+}) => {
   const [items, setItems] = useState<Notificacion[]>([]);
   const [soloNoLeidas, setSoloNoLeidas] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -98,6 +104,13 @@ export const NotificacionesPanel: React.FC = () => {
             <div
               key={n.id}
               className={`${styles.item} ${n.leida ? styles.read : styles.unread}`}
+              style={{ cursor: onNavigateFromNotification ? 'pointer' : 'default' }}
+              onClick={async () => {
+                if (!n.leida) {
+                  await handleMarcarLeida(n.id);
+                }
+                onNavigateFromNotification?.(n);
+              }}
             >
               <div className={styles.itemBody}>
                 <div className={styles.itemTop}>

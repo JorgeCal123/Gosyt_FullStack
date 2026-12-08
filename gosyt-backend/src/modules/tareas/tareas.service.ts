@@ -268,17 +268,36 @@ export class TareasService {
           { transaction: t }
         );
 
-        await notificacionesService.crearMultiples(
-          {
-            usuario_ids: tecnicoIds,
-            empresa_id: tarea.empresa_id,
-            tarea_id: tarea.id,
-            tipo: 'TAREA_ASIGNADA',
-            titulo: 'Nueva tarea asignada',
-            mensaje: `Has sido asignado a la tarea "${tarea.titulo}".`,
-          },
-          t
-        );
+        const liderIds = asignaciones.filter((a) => a.es_lider).map((a) => a.tecnico_id);
+        const apoyoIds = asignaciones.filter((a) => !a.es_lider).map((a) => a.tecnico_id);
+
+        if (liderIds.length > 0) {
+          await notificacionesService.crearMultiples(
+            {
+              usuario_ids: liderIds,
+              empresa_id: tarea.empresa_id,
+              tarea_id: tarea.id,
+              tipo: 'TAREA_ASIGNADA',
+              titulo: 'Nueva tarea asignada (Técnico Líder)',
+              mensaje: `Has sido asignado como Técnico Líder a la tarea "${tarea.titulo}" (Cliente: ${tarea.cliente}, Prioridad: ${tarea.prioridad}).`,
+            },
+            t
+          );
+        }
+
+        if (apoyoIds.length > 0) {
+          await notificacionesService.crearMultiples(
+            {
+              usuario_ids: apoyoIds,
+              empresa_id: tarea.empresa_id,
+              tarea_id: tarea.id,
+              tipo: 'TAREA_ASIGNADA',
+              titulo: 'Nueva tarea asignada (Técnico de apoyo)',
+              mensaje: `Has sido asignado como Técnico de apoyo a la tarea "${tarea.titulo}" (Cliente: ${tarea.cliente}, Prioridad: ${tarea.prioridad}).`,
+            },
+            t
+          );
+        }
       }
     });
 

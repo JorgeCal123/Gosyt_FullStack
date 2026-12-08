@@ -39,7 +39,15 @@ export const EmpresasResumenList: React.FC = () => {
       accessor: (item) => (
         <div className={styles.empresaCell}>
           <div className={styles.empresaIcon}>
-            <BuildingIcon size={18} />
+            {item.logo_url ? (
+              <img
+                src={item.logo_url}
+                alt={item.nombre}
+                style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 6 }}
+              />
+            ) : (
+              <BuildingIcon size={18} />
+            )}
           </div>
           <div>
             <span className={styles.empresaNombre}>{item.nombre}</span>

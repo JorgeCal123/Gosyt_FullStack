@@ -18,15 +18,19 @@ import { EyeIcon, RefreshIcon } from '../../../../components/Icons';
 
 interface TareasPanelProps {
   user: Usuario;
+  readOnly?: boolean;
 }
 
-export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
+export const TareasPanel: React.FC<TareasPanelProps> = ({ user, readOnly = false }) => {
   const esGestor = user.rol === 'admin_empresa' || user.rol === 'coordinador';
 
   const [tareas, setTareas] = useState<Tarea[]>([]);
   const [tecnicos, setTecnicos] = useState<Usuario[]>([]);
   const [filtroEstado, setFiltroEstado] = useState<string>('');
   const [soloRetrasadas, setSoloRetrasadas] = useState(false);
+  const [soloLider, setSoloLider] = useState(false);
+  const [busquedaTitulo, setBusquedaTitulo] = useState('');
+  const [filtroLiderId, setFiltroLiderId] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -257,7 +261,7 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
           >
             Abrir
           </Button>
-          {esGestor && t.estado !== 'Finalizada' && (
+          {esGestor && !readOnly && t.estado !== 'Finalizada' && (
             <Button variant="secondary" size="sm" onClick={() => abrirModalAsignar(t)}>
               Asignar
             </Button>
@@ -280,7 +284,7 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
         </div>
 
         <div className={styles.headerActions}>
-          {esGestor && (
+          {esGestor && !readOnly && (
             <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
               + Nueva Tarea
             </Button>
@@ -298,6 +302,17 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
       </div>
 
       <div className={styles.filterBar}>
+        {esGestor && (
+          <input
+            type="text"
+            className={styles.select}
+            placeholder="Buscar por nombre de tarea..."
+            value={busquedaTitulo}
+            onChange={(e) => setBusquedaTitulo(e.target.value)}
+            style={{ minWidth: 220 }}
+          />
+        )}
+
         <select
           className={styles.select}
           value={filtroEstado}
@@ -311,6 +326,21 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
           <option value="Finalizada">Finalizada</option>
         </select>
 
+        {esGestor && (
+          <select
+            className={styles.select}
+            value={filtroLiderId}
+            onChange={(e) => setFiltroLiderId(e.target.value)}
+          >
+            <option value="">Todos los técnicos líderes</option>
+            {tecnicos.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nombre} {t.apellido}
+              </option>
+            ))}
+          </select>
+        )}
+
         <label className={styles.checkboxLabel}>
           <input
             type="checkbox"
@@ -319,6 +349,17 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
           />
           <span>Solo tareas retrasadas</span>
         </label>
+
+        {user.rol === 'tecnico' && (
+          <label className={styles.checkboxLabel}>
+            <input
+              type="checkbox"
+              checked={soloLider}
+              onChange={(e) => setSoloLider(e.target.checked)}
+            />
+            <span>Solo donde soy Técnico Líder</span>
+          </label>
+        )}
       </div>
 
       {errorMsg && (
@@ -334,7 +375,30 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
 
       <Table
         columns={columns}
-        data={tareas}
+        data={tareas.filter((t) => {
+          if (
+            esGestor &&
+            busquedaTitulo.trim() &&
+            !t.titulo.toLowerCase().includes(busquedaTitulo.trim().toLowerCase())
+          ) {
+            return false;
+          }
+          if (
+            esGestor &&
+            filtroLiderId &&
+            !t.asignaciones?.some((a) => a.tecnico_id === filtroLiderId && a.es_lider)
+          ) {
+            return false;
+          }
+          if (
+            soloLider &&
+            user.rol === 'tecnico' &&
+            !t.asignaciones?.some((a) => a.tecnico_id === user.id && a.es_lider)
+          ) {
+            return false;
+          }
+          return true;
+        })}
         keyExtractor={(t) => t.id}
         loading={loading}
         emptyMessage="No hay tareas registradas con los filtros seleccionados."
@@ -354,12 +418,31 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
             onChange={(e) => setNuevaTarea({ ...nuevaTarea, titulo: e.target.value })}
             required
           />
-          <Input
-            label="Descripción"
-            value={nuevaTarea.descripcion}
-            onChange={(e) => setNuevaTarea({ ...nuevaTarea, descripcion: e.target.value })}
-            required
-          />
+          <div className={styles.fieldGroup}>
+            <label className={styles.label}>Descripción *</label>
+            <textarea
+              rows={5}
+              placeholder="Describe detalladamente el trabajo o tarea a realizar..."
+              value={nuevaTarea.descripcion}
+              onChange={(e) => setNuevaTarea({ ...nuevaTarea, descripcion: e.target.value })}
+              required
+              style={{
+                width: '100%',
+                minHeight: 120,
+                maxHeight: 240,
+                overflowY: 'auto',
+                resize: 'vertical',
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text-main)',
+                fontFamily: 'inherit',
+                fontSize: 'var(--font-size-sm)',
+                lineHeight: 1.5,
+              }}
+            />
+          </div>
           <div className={styles.grid2}>
             <Input
               label="Cliente relacionado"
@@ -492,11 +575,28 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
                 {detalleTarea.retrasada && <Badge variant="danger">Retrasada</Badge>}
                 {esLiderEnDetalle && <Badge variant="primary">Eres Técnico Líder</Badge>}
               </div>
-              <p className={styles.muted}>
+              <p
+                style={{
+                  fontSize: '0.95rem',
+                  color: 'var(--color-text-main)',
+                  margin: '8px 0 4px',
+                  lineHeight: 1.5,
+                }}
+              >
                 <strong>Cliente:</strong> {detalleTarea.cliente} ({detalleTarea.telefono}) •{' '}
                 <strong>Dirección:</strong> {detalleTarea.ubicacion || 'N/A'}
               </p>
-              <p className={styles.muted}>{detalleTarea.descripcion}</p>
+              <p
+                style={{
+                  fontSize: '0.98rem',
+                  color: 'var(--color-text-main)',
+                  margin: '6px 0 0',
+                  lineHeight: 1.6,
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                {detalleTarea.descripcion}
+              </p>
               {detalleTarea.motivo_pausa && (
                 <Alert variant="warning">
                   <strong>Pausada ({detalleTarea.duracion_pausa || 'N/A'}):</strong>{' '}
@@ -513,7 +613,8 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
             </div>
 
             {/* Controles de transición de ciclo de vida */}
-            <div className={styles.stateControls}>
+            {!readOnly && (
+              <div className={styles.stateControls}>
               {esLiderEnDetalle && detalleTarea.estado === 'En proceso' && (
                 <div className={styles.pauseBox}>
                   <input
@@ -599,7 +700,8 @@ export const TareasPanel: React.FC<TareasPanelProps> = ({ user }) => {
                   </Button>
                 </div>
               )}
-            </div>
+              </div>
+            )}
 
             <div className={styles.detailTabs}>
               <button

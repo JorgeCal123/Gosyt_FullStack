@@ -155,12 +155,33 @@ export const InsumosSection: React.FC<Props> = ({
           >
             + Agregar otro ítem
           </Button>
-          <Input
-            label="Justificación de uso"
-            value={justificacion}
-            onChange={(e) => setJustificacion(e.target.value)}
-            required
-          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <label style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--color-text-main)' }}>
+              Justificación de uso *
+            </label>
+            <textarea
+              rows={4}
+              placeholder="Explica por qué se requieren estos insumos..."
+              value={justificacion}
+              onChange={(e) => setJustificacion(e.target.value)}
+              required
+              style={{
+                width: '100%',
+                minHeight: 100,
+                maxHeight: 200,
+                overflowY: 'auto',
+                resize: 'vertical',
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text-main)',
+                fontFamily: 'inherit',
+                fontSize: 'var(--font-size-sm)',
+                lineHeight: 1.5,
+              }}
+            />
+          </div>
           <Button type="submit" variant="primary" size="sm" loading={loading}>
             Enviar Solicitud de Insumos
           </Button>

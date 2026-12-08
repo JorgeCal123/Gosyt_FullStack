@@ -39,7 +39,6 @@ export const ComprarPlan: React.FC = () => {
   const [pagoPendiente, setPagoPendiente] = useState<{
     pago: Pago;
     plan: Plan;
-    sandboxReal: boolean;
   } | null>(null);
 
   const [confirmando, setConfirmando] = useState(false);
@@ -91,7 +90,6 @@ export const ComprarPlan: React.FC = () => {
       setPagoPendiente({
         pago: res.pago,
         plan: res.plan,
-        sandboxReal: res.sandbox_real,
       });
     } catch (err) {
       setErrorMsg(getApiErrorMessage(err, 'No se pudo iniciar el proceso de pago'));
@@ -109,7 +107,7 @@ export const ComprarPlan: React.FC = () => {
       if (resultado === 'Rechazado') {
         setPagoPendiente(null);
         setErrorMsg(
-          'El pago fue rechazado. No se creó la empresa ni se realizó cobro. Puedes intentarlo nuevamente.'
+          'El pago falló (fondos insuficientes). No se creó la empresa ni se realizó cobro. Puedes intentarlo nuevamente.'
         );
         return;
       }
@@ -143,8 +141,8 @@ export const ComprarPlan: React.FC = () => {
           <img src={logoGeneral} alt="GoSYT" className={styles.logo} />
           <h1 className={styles.title}>Compra tu Plan GoSYT</h1>
           <p className={styles.subtitle}>
-            Elige el plan que mejor se adapte a tu equipo, realiza el pago en línea y recibe de
-            inmediato tu token de activación en el correo registrado sin esperar aprobación manual.
+            Elige el plan que mejor se adapte a tu equipo, simula el pago y recibe de inmediato tu
+            token de activación en el correo registrado sin esperar aprobación manual.
           </p>
           <Link to="/login" className={styles.backLink}>
             ← Volver al inicio de sesión
@@ -222,10 +220,10 @@ export const ComprarPlan: React.FC = () => {
         ) : pagoPendiente ? (
           <section className={styles.panel}>
             <div className={styles.checkoutBox}>
-              <h2 className={styles.panelTitle}>Confirmar Pago — Mercado Pago</h2>
-              <Alert variant="info" title="Orden lista para pagar">
-                Completa el pago de tu suscripción para activar automáticamente la empresa y recibir
-                el token de activación en <strong>{correo}</strong>.
+              <h2 className={styles.panelTitle}>Simulación de Pago</h2>
+              <Alert variant="info" title="Orden lista para confirmar">
+                Selecciona si deseas simular un pago exitoso o un pago fallido. Si se aprueba, tu
+                empresa se activará y enviaremos el token a <strong>{correo}</strong>.
               </Alert>
 
               <div>
@@ -256,17 +254,6 @@ export const ComprarPlan: React.FC = () => {
                 </div>
               </div>
 
-              {pagoPendiente.pago.init_point && (
-                <p className={styles.muted}>
-                  {pagoPendiente.sandboxReal
-                    ? 'Checkout real de Mercado Pago generado: '
-                    : 'Modo Sandbox Developer activo: '}
-                  <a href={pagoPendiente.pago.init_point} target="_blank" rel="noreferrer">
-                    Abrir enlace de checkout Mercado Pago
-                  </a>
-                </p>
-              )}
-
               <div className={styles.mpActions}>
                 <Button
                   type="button"
@@ -276,16 +263,25 @@ export const ComprarPlan: React.FC = () => {
                   loading={confirmando}
                   onClick={() => handleConfirmarPago('Aprobado')}
                 >
-                  Pagar y Activar Plan ({formatCOP(pagoPendiente.plan.precio_cop)})
+                  Simular Pago Exitoso ({formatCOP(pagoPendiente.plan.precio_cop)})
+                </Button>
+                <Button
+                  type="button"
+                  variant="danger"
+                  fullWidth
+                  disabled={confirmando}
+                  onClick={() => handleConfirmarPago('Rechazado')}
+                >
+                  Simular Pago Fallido
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   fullWidth
                   disabled={confirmando}
-                  onClick={() => handleConfirmarPago('Rechazado')}
+                  onClick={() => setPagoPendiente(null)}
                 >
-                  Simular Pago Rechazado / Cancelar
+                  Volver y editar datos
                 </Button>
               </div>
             </div>

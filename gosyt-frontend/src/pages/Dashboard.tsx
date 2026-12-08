@@ -6,6 +6,7 @@ import { EmpresasResumenList } from '../features/empresas/components/EmpresasRes
 import { MiEmpresaView } from '../features/empresas/components/MiEmpresaView/MiEmpresaView';
 import { UserProfileCard } from '../features/usuarios/components/UserProfileCard/UserProfileCard';
 import { UsuariosManagement } from '../features/usuarios/components/UsuariosManagement/UsuariosManagement';
+import { EquipoEmpresaView } from '../features/usuarios/components/EquipoEmpresaView/EquipoEmpresaView';
 import { TareasPanel } from '../features/tareas/components/TareasPanel/TareasPanel';
 import { NotificacionesPanel } from '../features/notificaciones/components/NotificacionesPanel/NotificacionesPanel';
 import { PlanesManager } from '../features/planes/components/PlanesManager/PlanesManager';
@@ -68,6 +69,14 @@ export const Dashboard: React.FC = () => {
       });
     }
 
+    if (user.rol === 'coordinador') {
+      items.push({
+        id: 'equipo',
+        label: 'Técnicos y Equipo',
+        icon: <UsersIcon size={18} />,
+      });
+    }
+
     items.push(
       { id: 'reportes', label: 'Reportes', icon: <CheckCircleIcon size={18} /> },
       { id: 'notificaciones', label: 'Notificaciones', icon: <ShieldIcon size={18} /> },
@@ -78,6 +87,13 @@ export const Dashboard: React.FC = () => {
   }, [user]);
 
   if (!user) return null;
+
+  const planVencido = Boolean(
+    user.rol !== 'owner_gosyt' &&
+      user.empresa &&
+      (user.empresa.estado !== 'Activa' ||
+        (user.empresa.trialExpiresAt && new Date(user.empresa.trialExpiresAt) < new Date()))
+  );
 
   return (
     <Layout
@@ -108,6 +124,42 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
+        {planVencido && (
+          <Alert variant="error" title="Plan / Prueba Gratuita Vencida" className={styles.roleAlert}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              <span>
+                El plan de tu empresa ha vencido. Todas las acciones de creación y edición están
+                inhabilitadas (solo visualización) hasta que renueves tu suscripción.
+              </span>
+              {user.rol === 'admin_empresa' && activeTab !== 'planes' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('planes')}
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: 'var(--radius-md)',
+                    border: 'none',
+                    background: 'var(--color-danger, #dc2626)',
+                    color: '#ffffff',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Ir a Planes y Pagos
+                </button>
+              )}
+            </div>
+          </Alert>
+        )}
+
         {(user.rol === 'coordinador' || user.rol === 'tecnico') && (
           <Alert variant="info" title="Suscripción Empresarial Activa" className={styles.roleAlert}>
             <div className={styles.roleAlertContent}>
@@ -129,16 +181,38 @@ export const Dashboard: React.FC = () => {
               <PlanesManager user={user} onPlanActualizado={() => refreshProfile()} />
             )}
 
-          {user.rol === 'admin_empresa' && activeTab === 'usuarios' && <UsuariosManagement />}
-          {user.rol === 'admin_empresa' && activeTab === 'mi-empresa' && <MiEmpresaView />}
+          {user.rol === 'admin_empresa' && activeTab === 'usuarios' && (
+            <UsuariosManagement readOnly={planVencido} />
+          )}
+          {user.rol === 'coordinador' && activeTab === 'equipo' && <EquipoEmpresaView />}
+          {user.rol === 'admin_empresa' && activeTab === 'mi-empresa' && (
+            <MiEmpresaView readOnly={planVencido} />
+          )}
 
           {(user.rol === 'admin_empresa' ||
             user.rol === 'coordinador' ||
             user.rol === 'tecnico') &&
-            activeTab === 'tareas' && <TareasPanel user={user} />}
+            activeTab === 'tareas' && <TareasPanel user={user} readOnly={planVencido} />}
 
           {activeTab === 'reportes' && <ReportesPanel rol={user.rol} />}
-          {activeTab === 'notificaciones' && <NotificacionesPanel />}
+          {activeTab === 'notificaciones' && (
+            <NotificacionesPanel
+              onNavigateFromNotification={(n) => {
+                if (n.tipo === 'NUEVA_SOLICITUD_PRUEBA' && user.rol === 'owner_gosyt') {
+                  setActiveTab('solicitudes');
+                } else if (n.tipo === 'NUEVA_COMPRA_PLAN' && user.rol === 'owner_gosyt') {
+                  setActiveTab('empresas');
+                } else if (
+                  n.tarea_id ||
+                  n.tipo.startsWith('TAREA_') ||
+                  n.tipo.startsWith('INSUMO_') ||
+                  n.tipo.startsWith('COMENTARIO_')
+                ) {
+                  setActiveTab('tareas');
+                }
+              }}
+            />
+          )}
           {activeTab === 'perfil' && <UserProfileCard usuario={user} />}
         </div>
       </div>

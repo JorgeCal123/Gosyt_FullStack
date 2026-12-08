@@ -105,7 +105,18 @@ export class UsuarioService {
     if (callerRol === 'coordinador') {
       return Usuario.findAll({
         where,
-        attributes: ['id', 'nombre', 'apellido', 'correo', 'telefono', 'rol', 'estado_habilitacion'],
+        attributes: [
+          'id',
+          'nombre',
+          'apellido',
+          'cedula',
+          'tipo_documento',
+          'correo',
+          'telefono',
+          'rol',
+          'estado_habilitacion',
+          'avatar_url',
+        ],
         order: [['nombre', 'ASC']],
       });
     }

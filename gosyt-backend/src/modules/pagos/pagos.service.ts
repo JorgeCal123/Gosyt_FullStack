@@ -19,72 +19,8 @@ const notificacionesService = new NotificacionesService();
 
 export class PagosService {
   /**
-   * Crea la preferencia de pago en Mercado Pago (o en modo Sandbox Developer si no hay Access Token).
-   */
-  private async crearPreferenciaMercadoPago(
-    pago: Pago,
-    plan: Plan,
-    correo: string,
-    backRoute = '/dashboard'
-  ) {
-    const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
-    const frontendUrl = env.frontendUrl.replace(/\/$/, '');
-
-    if (accessToken) {
-      try {
-        const resp = await fetch('https://api.mercadopago.com/checkout/preferences', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            items: [
-              {
-                title: `Suscripción GoSYT - Plan ${plan.nombre}`,
-                quantity: 1,
-                currency_id: 'COP',
-                unit_price: plan.precio_cop,
-              },
-            ],
-            payer: { email: correo },
-            external_reference: pago.referencia_externa,
-            back_urls: {
-              success: `${frontendUrl}${backRoute}?pago=aprobado&ref=${pago.referencia_externa}`,
-              failure: `${frontendUrl}${backRoute}?pago=rechazado&ref=${pago.referencia_externa}`,
-              pending: `${frontendUrl}${backRoute}?pago=pendiente&ref=${pago.referencia_externa}`,
-            },
-            auto_return: 'approved',
-          }),
-        });
-
-        if (resp.ok) {
-          const data = (await resp.json()) as {
-            id?: string;
-            sandbox_init_point?: string;
-            init_point?: string;
-          };
-          return {
-            preferencia_mp_id: data.id ?? null,
-            init_point: data.sandbox_init_point ?? data.init_point ?? null,
-            sandbox_real: true,
-          };
-        }
-      } catch {
-        // Fallback automático al sandbox local si la red externa no está disponible
-      }
-    }
-
-    const prefId = `MP-DEV-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
-    return {
-      preferencia_mp_id: prefId,
-      init_point: `https://sandbox.mercadopago.com.co/checkout/v1/redirect?pref_id=${prefId}`,
-      sandbox_real: false,
-    };
-  }
-
-  /**
-   * Inicia la suscripción y crea un pago pendiente (o activa de inmediato si el plan es gratuito $0).
+   * Inicia la suscripción para una empresa autenticada y crea un pago pendiente
+   * (o activa de inmediato si el plan es gratuito $0).
    */
   async iniciarSuscripcion(
     planId: string,
@@ -117,11 +53,11 @@ export class PagosService {
       valor_cop: plan.precio_cop,
       estado: 'Pendiente',
       referencia_externa: referencia,
-      medio_pago: 'Mercado Pago',
+      medio_pago: 'Simulador de Pago',
       usuarios_mantener_ids: usuariosAMantenerIds ?? null,
     });
 
-    // Plan gratuito ($0) se activa automáticamente sin pasar por pasarela
+    // Plan gratuito ($0) se activa automáticamente
     if (plan.precio_cop === 0) {
       const confirmado = await this.confirmarPago(
         pago.id,
@@ -136,28 +72,16 @@ export class PagosService {
       };
     }
 
-    const mp = await this.crearPreferenciaMercadoPago(
-      pago,
-      plan,
-      user.correo || 'pagos@empresa.com'
-    );
-
-    await pago.update({
-      preferencia_mp_id: mp.preferencia_mp_id,
-      init_point: mp.init_point,
-    });
-
     return {
       requiere_seleccion_downgrade: false,
       activado_inmediatamente: false,
-      sandbox_real: mp.sandbox_real,
       pago,
       plan,
     };
   }
 
   /**
-   * Confirma el pago (por sandbox frontend o webhook de Mercado Pago):
+   * Confirma el resultado de la simulación de pago para una empresa autenticada:
    * - Aprobado: activa/actualiza el plan de la empresa y aplica downgrade si aplica.
    * - Rechazado: deja intacta la empresa y notifica al admin_empresa.
    */
@@ -243,7 +167,7 @@ export class PagosService {
   }
 
   /**
-   * Inicia una compra directa de plan desde la vista pública (sin aprobación previa de owner_gosyt).
+   * Inicia una compra directa de plan desde la vista pública (sin loguearse).
    */
   async iniciarCompraPublica(data: Partial<DatosCompraPublica> & { plan_id?: string }) {
     const { plan_id, nombre_empresa, nombre, apellido, correo, telefono } = data;
@@ -300,26 +224,20 @@ export class PagosService {
       valor_cop: plan.precio_cop,
       estado: 'Pendiente',
       referencia_externa: referencia,
-      medio_pago: 'Mercado Pago',
+      medio_pago: 'Simulador de Pago',
       datos_registro: datosRegistro,
     });
 
-    const mp = await this.crearPreferenciaMercadoPago(pago, plan, correoNorm, '/comprar-plan');
-    await pago.update({
-      preferencia_mp_id: mp.preferencia_mp_id,
-      init_point: mp.init_point,
-    });
-
     return {
-      sandbox_real: mp.sandbox_real,
       pago,
       plan,
     };
   }
 
   /**
-   * Confirma una compra pública: crea Empresa + Admin Empresa, envía el token de activación al correo
-   * y notifica a owner_gosyt de la nueva compra.
+   * Confirma una compra pública simulada:
+   * - Aprobado: crea Empresa + Admin Empresa, envía el token de activación al correo y notifica a owner_gosyt.
+   * - Rechazado: marca el pago como Rechazado sin crear empresa ni usuario.
    */
   async confirmarCompraPublica(
     pagoId: string,

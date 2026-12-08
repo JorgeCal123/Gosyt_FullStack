@@ -44,10 +44,10 @@ export const PlanesManager: React.FC<Props> = ({ user, onPlanActualizado }) => {
     estado: 'Activo' as 'Activo' | 'Inactivo',
   });
 
-  // Admin: Downgrade + Checkout Mercado Pago
+  // Admin: Downgrade + Simulador de Pago
   const [downgradeData, setDowngradeData] = useState<ImpactoDowngrade | null>(null);
   const [keepIds, setKeepIds] = useState<string[]>([]);
-  const [pagoPendiente, setPagoPendiente] = useState<{ pago: Pago; plan: Plan; sandboxReal?: boolean } | null>(null);
+  const [pagoPendiente, setPagoPendiente] = useState<{ pago: Pago; plan: Plan } | null>(null);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -132,7 +132,7 @@ export const PlanesManager: React.FC<Props> = ({ user, onPlanActualizado }) => {
       }
 
       if (res.pago && res.plan) {
-        setPagoPendiente({ pago: res.pago, plan: res.plan, sandboxReal: res.sandbox_real });
+        setPagoPendiente({ pago: res.pago, plan: res.plan });
         await cargar();
       }
     } catch (err) {
@@ -148,10 +148,10 @@ export const PlanesManager: React.FC<Props> = ({ user, onPlanActualizado }) => {
       await pagosService.confirmar(pagoPendiente.pago.id, resultado);
       setPagoPendiente(null);
       if (resultado === 'Aprobado') {
-        setSuccessMsg('Pago aprobado por Mercado Pago Sandbox. ¡Plan activado!');
+        setSuccessMsg('¡Pago simulado exitosamente! Tu plan ya está activo.');
         onPlanActualizado?.();
       } else {
-        setErrorMsg('Pago rechazado. Tu plan actual se mantiene sin cambios.');
+        setErrorMsg('El pago falló (fondos insuficientes). Tu plan actual se mantiene sin cambios.');
       }
       await cargar();
     } catch (err) {
@@ -215,8 +215,8 @@ export const PlanesManager: React.FC<Props> = ({ user, onPlanActualizado }) => {
           </h2>
           <p className={styles.subtitle}>
             {esOwner
-              ? 'Configura los planes oficiales de GoSYT y consulta los ingresos de Mercado Pago.'
-              : 'Elige un plan, gestiona cambios (upgrade/downgrade) y paga con Mercado Pago Sandbox.'}
+              ? 'Configura los planes oficiales de GoSYT y consulta los ingresos registrados.'
+              : 'Elige un plan, gestiona cambios (upgrade/downgrade) y realiza la simulación de pago.'}
           </p>
         </div>
 
@@ -240,7 +240,7 @@ export const PlanesManager: React.FC<Props> = ({ user, onPlanActualizado }) => {
 
       {esOwner && (
         <div className={styles.revenueBanner}>
-          <span>Ingresos Totales Confirmados (Mercado Pago):</span>
+          <span>Ingresos Totales Confirmados:</span>
           <strong>${totalIngresos.toLocaleString('es-CO')} COP</strong>
         </div>
       )}
@@ -293,7 +293,7 @@ export const PlanesManager: React.FC<Props> = ({ user, onPlanActualizado }) => {
                   >
                     {esPlanActual
                       ? 'Renovar Plan Actual'
-                      : 'Suscribirse / Pagar con Mercado Pago'}
+                      : 'Suscribirse / Simular Pago'}
                   </Button>
                 )}
               </div>
@@ -303,7 +303,7 @@ export const PlanesManager: React.FC<Props> = ({ user, onPlanActualizado }) => {
       </div>
 
       {/* Historial de Pagos */}
-      <Card title="Historial de Transacciones (Mercado Pago)">
+      <Card title="Historial de Transacciones">
         <Table
           columns={pagoColumns}
           data={pagos}
@@ -523,17 +523,17 @@ export const PlanesManager: React.FC<Props> = ({ user, onPlanActualizado }) => {
         )}
       </Modal>
 
-      {/* MODAL CHECKOUT MERCADO PAGO SANDBOX */}
+      {/* MODAL SIMULADOR DE PAGO */}
       <Modal
         isOpen={!!pagoPendiente}
         onClose={() => setPagoPendiente(null)}
-        title="Checkout Mercado Pago (Modo Desarrollador / Sandbox)"
+        title="Simulación de Pago de Suscripción"
         maxWidth="md"
       >
         {pagoPendiente && (
           <div className={styles.mpBox}>
             <Alert variant="info">
-              Preferencia creada en Mercado Pago Sandbox:
+              Orden de pago lista:
               <br />
               <strong>Referencia:</strong> {pagoPendiente.pago.referencia_externa}
               <br />
@@ -541,26 +541,15 @@ export const PlanesManager: React.FC<Props> = ({ user, onPlanActualizado }) => {
               {pagoPendiente.plan.precio_cop.toLocaleString('es-CO')} COP
             </Alert>
 
-            {pagoPendiente.pago.init_point && pagoPendiente.sandboxReal && (
-              <a
-                href={pagoPendiente.pago.init_point}
-                target="_blank"
-                rel="noreferrer"
-                className={styles.mpLink}
-              >
-                Abrir pasarela oficial de Mercado Pago Sandbox →
-              </a>
-            )}
-
             <p className={styles.muted}>
-              Simulación de respuesta del webhook / retorno de Mercado Pago:
+              Elige el resultado de la simulación para probar el cambio de suscripción o fallo de pago:
             </p>
             <div className={styles.mpActions}>
               <Button variant="primary" onClick={() => confirmarPagoSandbox('Aprobado')}>
-                Simular Pago Aprobado
+                Simular Pago Exitoso (${pagoPendiente.plan.precio_cop.toLocaleString('es-CO')} COP)
               </Button>
               <Button variant="danger" onClick={() => confirmarPagoSandbox('Rechazado')}>
-                Simular Pago Rechazado
+                Simular Pago Fallido
               </Button>
             </div>
           </div>

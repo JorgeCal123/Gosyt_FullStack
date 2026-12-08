@@ -19,4 +19,18 @@ export const empresasService = {
     const response = await apiClient.get<Empresa>('/empresas/mi-empresa');
     return response.data;
   },
+
+  async uploadLogo(file: File): Promise<Empresa> {
+    const formData = new FormData();
+    formData.append('logo', file);
+    const response = await apiClient.post<Empresa>('/empresas/mi-empresa/logo', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  async removeLogo(): Promise<Empresa> {
+    const response = await apiClient.delete<Empresa>('/empresas/mi-empresa/logo');
+    return response.data;
+  },
 };

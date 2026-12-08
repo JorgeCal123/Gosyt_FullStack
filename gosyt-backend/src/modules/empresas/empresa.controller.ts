@@ -35,6 +35,32 @@ export class EmpresaController {
             next(error);
         }
     }
+
+    async subirLogo(req: Request, res: Response, next: NextFunction) {
+        try {
+            if (req.user!.rol !== 'admin_empresa') {
+                throw new AppError('Solo el administrador de la empresa puede actualizar el logo', 403);
+            }
+            const empresaId = req.user!.empresa_id;
+            if (!empresaId) throw new AppError('Tu usuario no tiene empresa asociada', 404);
+            res.json(await service.actualizarLogo(empresaId, req.file));
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async eliminarLogo(req: Request, res: Response, next: NextFunction) {
+        try {
+            if (req.user!.rol !== 'admin_empresa') {
+                throw new AppError('Solo el administrador de la empresa puede eliminar el logo', 403);
+            }
+            const empresaId = req.user!.empresa_id;
+            if (!empresaId) throw new AppError('Tu usuario no tiene empresa asociada', 404);
+            res.json(await service.eliminarLogo(empresaId));
+        } catch (error) {
+            next(error);
+        }
+    }
 }
 
 /*

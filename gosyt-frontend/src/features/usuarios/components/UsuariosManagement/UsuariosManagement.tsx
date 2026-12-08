@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import styles from './UsuariosManagement.module.css';
 import { usuariosService } from '../../services/usuarios.service';
+import { UserAvatarPreview } from '../UserAvatarPreview/UserAvatarPreview';
 import type {
   BorradorImportacion,
   CreateUsuarioDTO,
@@ -25,7 +26,11 @@ interface FilaEditable extends FilaValidadaDTO {
   seleccionado: boolean;
 }
 
-export const UsuariosManagement: React.FC = () => {
+interface UsuariosManagementProps {
+  readOnly?: boolean;
+}
+
+export const UsuariosManagement: React.FC<UsuariosManagementProps> = ({ readOnly = false }) => {
   const [subTab, setSubTab] = useState<SubTab>('lista');
   const [cupos, setCupos] = useState<ResumenCuposEmpresa | null>(null);
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -347,14 +352,17 @@ export const UsuariosManagement: React.FC = () => {
     {
       header: 'Empleado',
       accessor: (u) => (
-        <div className={styles.cellCol}>
-          <strong>
-            {u.nombre} {u.apellido}
-          </strong>
-          <span className={styles.muted}>
-            {u.tipo_documento ? `${u.tipo_documento} ` : ''}
-            {u.cedula || 'Sin documento'}
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <UserAvatarPreview usuario={u} />
+          <div className={styles.cellCol}>
+            <strong>
+              {u.nombre} {u.apellido}
+            </strong>
+            <span className={styles.muted}>
+              {u.tipo_documento ? `${u.tipo_documento} ` : ''}
+              {u.cedula || 'Sin documento'}
+            </span>
+          </div>
         </div>
       ),
     },
@@ -399,7 +407,9 @@ export const UsuariosManagement: React.FC = () => {
     {
       header: 'Acciones',
       accessor: (u) =>
-        u.rol === 'admin_empresa' ? (
+        readOnly ? (
+          <span className={styles.muted}>Solo lectura</span>
+        ) : u.rol === 'admin_empresa' ? (
           <span className={styles.muted}>Administrador único</span>
         ) : (
           <div className={styles.rowActions}>
@@ -463,20 +473,24 @@ export const UsuariosManagement: React.FC = () => {
         >
           Empleados ({usuarios.length})
         </button>
-        <button
-          type="button"
-          className={`${styles.subTab} ${subTab === 'manual' ? styles.activeSubTab : ''}`}
-          onClick={() => setSubTab('manual')}
-        >
-          Registrar Usuario (Manual)
-        </button>
-        <button
-          type="button"
-          className={`${styles.subTab} ${subTab === 'masivo' ? styles.activeSubTab : ''}`}
-          onClick={() => setSubTab('masivo')}
-        >
-          Carga Masiva (Excel)
-        </button>
+        {!readOnly && (
+          <>
+            <button
+              type="button"
+              className={`${styles.subTab} ${subTab === 'manual' ? styles.activeSubTab : ''}`}
+              onClick={() => setSubTab('manual')}
+            >
+              Registrar Usuario (Manual)
+            </button>
+            <button
+              type="button"
+              className={`${styles.subTab} ${subTab === 'masivo' ? styles.activeSubTab : ''}`}
+              onClick={() => setSubTab('masivo')}
+            >
+              Carga Masiva (Excel)
+            </button>
+          </>
+        )}
         <button
           type="button"
           className={`${styles.subTab} ${subTab === 'borradores' ? styles.activeSubTab : ''}`}

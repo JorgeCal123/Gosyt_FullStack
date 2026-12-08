@@ -5,9 +5,9 @@ import type { Evidencia } from '../types';
 import type { EstadoTarea } from '../../tareas/types';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { Button } from '../../../components/Button/Button';
-import { Input } from '../../../components/Input/Input';
 import { Alert } from '../../../components/Alert/Alert';
 import { Badge } from '../../../components/Badge/Badge';
+import { Modal } from '../../../components/Modal/Modal';
 
 interface Props {
   tareaId: string;
@@ -32,6 +32,7 @@ export const EvidenciasSection: React.FC<Props> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [previewImg, setPreviewImg] = useState<{ url: string; title: string } | null>(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -106,12 +107,32 @@ export const EvidenciasSection: React.FC<Props> = ({
 
       {esTecnicoLider && tareaEstado !== 'Finalizada' && (
         <form onSubmit={handleCrear} className={styles.form}>
-          <Input
-            label="Descripción / Reporte de avance (opcional si adjuntas archivos)"
-            placeholder="Describe avances, problemas, incidentes o novedades..."
-            value={descripcion}
-            onChange={(e) => setDescripcion(e.target.value)}
-          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <label className={styles.fileLabel}>
+              Descripción / Reporte de avance (opcional si adjuntas archivos)
+            </label>
+            <textarea
+              rows={4}
+              placeholder="Describe avances, problemas, incidentes o novedades..."
+              value={descripcion}
+              onChange={(e) => setDescripcion(e.target.value)}
+              style={{
+                width: '100%',
+                minHeight: 100,
+                maxHeight: 220,
+                overflowY: 'auto',
+                resize: 'vertical',
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border)',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text-main)',
+                fontFamily: 'inherit',
+                fontSize: 'var(--font-size-sm)',
+                lineHeight: 1.5,
+              }}
+            />
+          </div>
           <div className={styles.fileInputWrap}>
             <label className={styles.fileLabel}>
               Adjuntar archivos (hasta 20 fotos, o video, PDF, Word)
@@ -123,7 +144,37 @@ export const EvidenciasSection: React.FC<Props> = ({
               onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
             />
             {files.length > 0 && (
-              <span className={styles.meta}>{files.length} archivo(s) seleccionado(s)</span>
+              <>
+                <span className={styles.meta}>{files.length} archivo(s) seleccionado(s)</span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 8 }}>
+                  {files.map((f, idx) => {
+                    if (!f.type.startsWith('image/')) return null;
+                    const localUrl = URL.createObjectURL(f);
+                    return (
+                      <button
+                        key={`${f.name}-${idx}`}
+                        type="button"
+                        onClick={() => setPreviewImg({ url: localUrl, title: f.name })}
+                        style={{
+                          padding: 0,
+                          border: '1px solid var(--color-border)',
+                          borderRadius: 8,
+                          overflow: 'hidden',
+                          cursor: 'pointer',
+                          background: 'var(--color-surface)',
+                        }}
+                        title={`Ampliar ${f.name}`}
+                      >
+                        <img
+                          src={localUrl}
+                          alt={f.name}
+                          style={{ width: 96, height: 96, objectFit: 'cover', display: 'block' }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
           <Button type="submit" variant="primary" size="sm" loading={loading}>
@@ -173,6 +224,32 @@ export const EvidenciasSection: React.FC<Props> = ({
                   <div className={styles.filesGrid}>
                     {ev.archivos.map((a) => {
                       const esImagen = a.tipo_mime?.startsWith('image/');
+                      if (esImagen) {
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() =>
+                              setPreviewImg({ url: a.ruta_url, title: a.nombre_original })
+                            }
+                            className={styles.fileChip}
+                            style={{ cursor: 'pointer', flexDirection: 'column', alignItems: 'flex-start' }}
+                            title={`Ver ${a.nombre_original} en grande`}
+                          >
+                            <img
+                              src={a.ruta_url}
+                              alt={a.nombre_original}
+                              style={{
+                                width: 110,
+                                height: 110,
+                                objectFit: 'cover',
+                                borderRadius: 6,
+                              }}
+                            />
+                            <span style={{ fontSize: '0.75rem' }}>{a.nombre_original}</span>
+                          </button>
+                        );
+                      }
                       return (
                         <a
                           key={a.id}
@@ -181,9 +258,6 @@ export const EvidenciasSection: React.FC<Props> = ({
                           rel="noreferrer"
                           className={styles.fileChip}
                         >
-                          {esImagen && (
-                            <img src={a.ruta_url} alt={a.nombre_original} className={styles.thumb} />
-                          )}
                           <span>{a.nombre_original}</span>
                         </a>
                       );
@@ -217,6 +291,28 @@ export const EvidenciasSection: React.FC<Props> = ({
           ))
         )}
       </div>
+
+      <Modal
+        isOpen={!!previewImg}
+        onClose={() => setPreviewImg(null)}
+        title={previewImg?.title || 'Vista previa de evidencia'}
+        maxWidth="lg"
+      >
+        {previewImg && (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0' }}>
+            <img
+              src={previewImg.url}
+              alt={previewImg.title}
+              style={{
+                maxWidth: '100%',
+                maxHeight: '72vh',
+                borderRadius: 'var(--radius-lg)',
+                objectFit: 'contain',
+              }}
+            />
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

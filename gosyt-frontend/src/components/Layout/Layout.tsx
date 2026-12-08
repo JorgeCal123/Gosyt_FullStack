@@ -21,6 +21,7 @@ export interface LayoutProps {
       nombre: string;
       estado: string;
       plan?: string;
+      logo_url?: string | null;
     } | null;
   } | null;
   navItems?: LayoutNavItem[];
@@ -90,6 +91,19 @@ export const Layout: React.FC<LayoutProps> = ({
 
         <div className={styles.companyBox}>
           <span className={styles.companyLabel}>Organización</span>
+          {user?.empresa?.logo_url && (
+            <img
+              src={user.empresa.logo_url}
+              alt={user.empresa.nombre}
+              style={{
+                maxHeight: 44,
+                maxWidth: '100%',
+                objectFit: 'contain',
+                margin: '6px 0 4px',
+                borderRadius: 6,
+              }}
+            />
+          )}
           <strong className={styles.companyName}>
             {user?.empresa?.nombre || 'GoSYT Plataforma'}
           </strong>

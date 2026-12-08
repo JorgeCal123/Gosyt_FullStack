@@ -32,7 +32,6 @@ export interface Pago {
 export interface IniciarSuscripcionResponse {
   requiere_seleccion_downgrade: boolean;
   activado_inmediatamente?: boolean;
-  sandbox_real?: boolean;
   impacto?: ImpactoDowngrade;
   pago?: Pago;
   plan?: Plan;
@@ -48,7 +47,6 @@ export interface CompraPublicaPayload {
 }
 
 export interface IniciarCompraPublicaResponse {
-  sandbox_real: boolean;
   pago: Pago;
   plan: Plan;
 }
