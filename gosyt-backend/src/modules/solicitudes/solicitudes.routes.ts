@@ -14,5 +14,7 @@ router.post('/', controller.crear.bind(controller));
 router.get('/', authMiddleware, requirePermission(PERMISSIONS.SOLICITUDES_READ), controller.listar.bind(controller));
 router.post('/:id/aceptar', authMiddleware, requirePermission(PERMISSIONS.SOLICITUDES_REVIEW), controller.aceptar.bind(controller));
 router.post('/:id/rechazar', authMiddleware, requirePermission(PERMISSIONS.SOLICITUDES_REVIEW), controller.rechazar.bind(controller));
+router.delete('/rechazadas', authMiddleware, requirePermission(PERMISSIONS.SOLICITUDES_REVIEW), controller.eliminarTodasRechazadas.bind(controller));
+router.delete('/:id', authMiddleware, requirePermission(PERMISSIONS.SOLICITUDES_REVIEW), controller.eliminarRechazada.bind(controller));
 
 export default router;

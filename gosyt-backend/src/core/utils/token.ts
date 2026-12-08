@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-export const ACTIVATION_HOURS = 24;
+export const ACTIVATION_HOURS = 72; // 3 días de vigencia
 
 export function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');

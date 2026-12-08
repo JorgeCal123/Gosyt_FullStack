@@ -6,7 +6,8 @@ import { getApiErrorMessage } from '../../../../lib/apiClient';
 import { Input } from '../../../../components/Input/Input';
 import { Button } from '../../../../components/Button/Button';
 import { Alert } from '../../../../components/Alert/Alert';
-import { ShieldIcon, KeyIcon } from '../../../../components/Icons';
+import { KeyIcon } from '../../../../components/Icons';
+import logoIcon from '../../../../assets/logo.png';
 
 export const LoginForm: React.FC = () => {
   const { login } = useAuth();
@@ -48,19 +49,11 @@ export const LoginForm: React.FC = () => {
     }
   };
 
-  const fillQuickCredential = (roleEmail: string, rolePass: string) => {
-    setCorreo(roleEmail);
-    setPassword(rolePass);
-    setErrorMsg(null);
-    setIsPendingPassword(false);
-    setIsPlanExpired(false);
-  };
-
   return (
     <div className={styles.wrapper}>
       <div className={styles.header}>
         <div className={styles.iconCircle}>
-          <ShieldIcon size={28} />
+          <img src={logoIcon} alt="Logo GoSYT" style={{ width: 34, height: 34, objectFit: 'contain' }} />
         </div>
         <h2 className={styles.title}>Iniciar Sesión</h2>
         <p className={styles.subtitle}>Ingresa tus credenciales para acceder a GoSYT</p>
@@ -110,41 +103,6 @@ export const LoginForm: React.FC = () => {
         </Button>
       </form>
 
-      {/* Accesos rápidos de desarrollo para probar roles */}
-      <div className={styles.quickRoles}>
-        <span className={styles.quickRolesTitle}>Credenciales de prueba:</span>
-        <div className={styles.roleChips}>
-          <button
-            type="button"
-            className={styles.roleChip}
-            onClick={() => fillQuickCredential('owner@gosyt.com', '1234')}
-          >
-            Owner GoSYT
-          </button>
-          <button
-            type="button"
-            className={styles.roleChip}
-            onClick={() => fillQuickCredential('adminempresa@gmail.com', 'user1234')}
-          >
-            Admin Empresa
-          </button>
-          <button
-            type="button"
-            className={styles.roleChip}
-            onClick={() => fillQuickCredential('coordinador@gmail.com', 'user1234')}
-          >
-            Coordinador
-          </button>
-          <button
-            type="button"
-            className={styles.roleChip}
-            onClick={() => fillQuickCredential('tecnico@gmail.com', 'user1234')}
-          >
-            Técnico
-          </button>
-        </div>
-      </div>
-
       <div className={styles.footerHelp}>
         <div className={styles.trialPromo}>
           <span>¿No tienes una cuenta?</span>
@@ -153,9 +111,14 @@ export const LoginForm: React.FC = () => {
           </Link>
         </div>
         <div className={styles.tokenHelp}>
-          <span>¿Ya tienes un token de activación?</span>
-          <Link to="/activar-cuenta" className={styles.tokenLink}>
-            Activar cuenta / Cambiar contraseña
+          <span>¿Prefieres empezar sin esperar aprobación?</span>
+          <Link to="/comprar-plan" className={styles.tokenLink}>
+            Comprar Plan
+          </Link>
+        </div>
+        <div className={styles.tokenHelp}>
+          <Link to="/recuperar-password" className={styles.tokenLink}>
+            ¿Olvidaste tu contraseña?
           </Link>
         </div>
       </div>

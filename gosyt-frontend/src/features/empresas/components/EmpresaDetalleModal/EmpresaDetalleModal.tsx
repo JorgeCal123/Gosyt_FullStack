@@ -72,9 +72,26 @@ export const EmpresaDetalleModal: React.FC<EmpresaDetalleModalProps> = ({ empres
       ) : empresa ? (
         <div className={styles.content}>
           <div className={styles.heroRow}>
-            <div className={styles.heroInfo}>
-              <h3 className={styles.companyName}>{empresa.nombre}</h3>
-              <p className={styles.companyId}>ID: {empresa.id}</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              {empresa.logo_url && (
+                <img
+                  src={empresa.logo_url}
+                  alt={empresa.nombre}
+                  style={{
+                    width: 48,
+                    height: 48,
+                    objectFit: 'contain',
+                    borderRadius: 8,
+                    border: '1px solid var(--color-border)',
+                    background: 'var(--color-surface)',
+                    padding: 2,
+                  }}
+                />
+              )}
+              <div className={styles.heroInfo}>
+                <h3 className={styles.companyName}>{empresa.nombre}</h3>
+                <p className={styles.companyId}>ID: {empresa.id}</p>
+              </div>
             </div>
             <div className={styles.heroBadges}>
               <Badge variant={empresa.estado === 'Activa' ? 'success' : 'danger'} size="md">

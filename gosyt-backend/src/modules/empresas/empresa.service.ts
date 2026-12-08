@@ -1,6 +1,10 @@
+import path from 'path';
+import fs from 'fs';
+import crypto from 'crypto';
 import { Empresa } from './empresa.model';
 import { CreateEmpresaDTO, UpdateEmpresaDTO, EmpresaResumenDTO } from './empresa.dto';
 import { AppError } from '../../core/errors/AppError';
+import { isCloudinaryConfigured, uploadBufferToCloudinary } from '../../core/utils/cloudinary';
 
 
 import { col, fn, Op } from 'sequelize';
@@ -26,6 +30,43 @@ export class EmpresaService {
         if (!isUuid(id)) throw new AppError('Empresa no encontrada', 404);
         const empresa = await Empresa.findByPk(id);
         if (!empresa) throw new AppError('Empresa no encontrada', 404);
+        return empresa;
+    }
+
+    async actualizarLogo(empresaId: string, file?: Express.Multer.File) {
+        if (!file) {
+            throw new AppError('Debes adjuntar una imagen para el logo de la empresa', 400);
+        }
+        if (!file.mimetype.startsWith('image/')) {
+            throw new AppError('El logo debe ser una imagen válida (JPG, PNG, WEBP, etc.)', 400);
+        }
+
+        const empresa = await this.findById(empresaId);
+
+        if (isCloudinaryConfigured()) {
+            const uploaded = await uploadBufferToCloudinary(file.buffer, {
+                folder: 'gosyt/logos',
+                resourceType: 'image',
+            });
+            await empresa.update({ logo_url: uploaded.url });
+            return empresa;
+        }
+
+        const logosDir = path.resolve(process.cwd(), 'uploads', 'logos');
+        if (!fs.existsSync(logosDir)) {
+            fs.mkdirSync(logosDir, { recursive: true });
+        }
+        const ext = path.extname(file.originalname).toLowerCase() || '.png';
+        const fileName = `${crypto.randomUUID()}${ext}`;
+        fs.writeFileSync(path.join(logosDir, fileName), file.buffer);
+
+        await empresa.update({ logo_url: `/uploads/logos/${fileName}` });
+        return empresa;
+    }
+
+    async eliminarLogo(empresaId: string) {
+        const empresa = await this.findById(empresaId);
+        await empresa.update({ logo_url: null });
         return empresa;
     }
 
@@ -91,8 +132,7 @@ export class EmpresaService {
             isActive: empresa.isActive,
             cantidad_coordinadores: c.coordinadores,
             cantidad_tecnicos: c.tecnicos,
-            // TODO: cuando exista el módulo Suscripciones, devolver el nombre del plan real.
-            tipo_suscripcion: empresa.trialExpiresAt ? 'Prueba gratuita' : null,
+            tipo_suscripcion: empresa.plan ?? (empresa.trialExpiresAt ? 'Prueba gratuita' : null),
             fecha_registro: empresa.createdAt,
             dias_con_servicio: Math.floor((Date.now() - new Date(empresa.createdAt).getTime()) / msPorDia),
         };

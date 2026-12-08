@@ -56,7 +56,7 @@ export const SolicitudesList: React.FC = () => {
 
   const handleRechazar = async (solicitud: ISolicitud) => {
     const confirmacion = window.confirm(
-      `¿Estás seguro de rechazar y eliminar la solicitud de "${solicitud.nombre_empresa}"? Esta acción no se puede deshacer.`
+      `¿Estás seguro de marcar como Rechazada la solicitud de "${solicitud.nombre_empresa}"? Pasará a la sección de rechazadas.`
     );
     if (!confirmacion) return;
 
@@ -65,12 +65,45 @@ export const SolicitudesList: React.FC = () => {
     setSuccessMsg(null);
     try {
       const res = await solicitudesService.rechazar(solicitud.id);
-      setSuccessMsg(res.message || 'Solicitud rechazada y eliminada de MongoDB.');
+      setSuccessMsg(res.message || 'Solicitud marcada como Rechazada.');
       await fetchSolicitudes();
     } catch (err: unknown) {
       setErrorMsg(getApiErrorMessage(err, 'Error al rechazar la solicitud'));
     } finally {
       setActionLoadingId(null);
+    }
+  };
+
+  const handleEliminarRechazada = async (solicitud: ISolicitud) => {
+    if (!window.confirm(`¿Eliminar definitivamente la solicitud rechazada de "${solicitud.nombre_empresa}"?`)) {
+      return;
+    }
+    setActionLoadingId(solicitud.id);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const res = await solicitudesService.eliminarRechazada(solicitud.id);
+      setSuccessMsg(res.message);
+      await fetchSolicitudes();
+    } catch (err: unknown) {
+      setErrorMsg(getApiErrorMessage(err, 'Error al eliminar la solicitud'));
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleEliminarTodasRechazadas = async () => {
+    if (!window.confirm('¿Eliminar definitivamente TODAS las solicitudes en estado Rechazada?')) {
+      return;
+    }
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const res = await solicitudesService.eliminarTodasRechazadas();
+      setSuccessMsg(res.message);
+      await fetchSolicitudes();
+    } catch (err: unknown) {
+      setErrorMsg(getApiErrorMessage(err, 'Error al limpiar solicitudes rechazadas'));
     }
   };
 
@@ -132,12 +165,22 @@ export const SolicitudesList: React.FC = () => {
       header: 'Acciones',
       accessor: (item) => {
         const isProcessing = actionLoadingId === item.id;
-        if (item.estado !== 'Pendiente') {
+        if (item.estado === 'Rechazada') {
           return (
-            <span className={styles.processedText}>
-              {item.estado === 'Aceptada' ? 'Aceptada' : 'Rechazada'}
-            </span>
+            <Button
+              variant="danger"
+              size="sm"
+              loading={isProcessing}
+              disabled={!!actionLoadingId}
+              onClick={() => handleEliminarRechazada(item)}
+              leftIcon={<XIcon size={14} />}
+            >
+              Eliminar
+            </Button>
           );
+        }
+        if (item.estado !== 'Pendiente') {
+          return <span className={styles.processedText}>Aceptada</span>;
         }
 
         return (
@@ -178,15 +221,27 @@ export const SolicitudesList: React.FC = () => {
           </p>
         </div>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={fetchSolicitudes}
-          loading={loading}
-          leftIcon={<RefreshIcon size={16} />}
-        >
-          Actualizar
-        </Button>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {solicitudes.some((s) => s.estado === 'Rechazada') && (
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={handleEliminarTodasRechazadas}
+              leftIcon={<XIcon size={14} />}
+            >
+              Eliminar todas las rechazadas
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={fetchSolicitudes}
+            loading={loading}
+            leftIcon={<RefreshIcon size={16} />}
+          >
+            Actualizar
+          </Button>
+        </div>
       </div>
 
       {/* Barra de Filtros */}

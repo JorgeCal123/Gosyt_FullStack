@@ -24,6 +24,16 @@
   --color-surface-hover: #f1f5f9;
   --color-surface-card: #ffffff;
 
+  /* Sidebar (paleta clara alineada con la identidad visual GoSYT) */
+  --color-sidebar-bg: #ffffff;
+  --color-sidebar-border: #e2e8f0;
+  --color-sidebar-text: #475569;
+  --color-sidebar-hover-bg: #f1f5f9;
+  --color-sidebar-hover-text: #0f172a;
+  --color-sidebar-active-bg: #eff6ff;
+  --color-sidebar-active-text: #1d4ed8;
+  --color-sidebar-active-border: #bfdbfe;
+
   /* Bordes y Líneas */
   --color-border: #e2e8f0;
   --color-border-hover: #cbd5e1;

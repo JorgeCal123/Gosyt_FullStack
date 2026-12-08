@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
 import { SolicitudService } from './solicitudes.service';
-import { env } from '../../config/env';
 
 const service = new SolicitudService();
 
@@ -29,13 +28,15 @@ export class SolicitudController {
 
   async aceptar(req: Request, res: Response, next: NextFunction) {
     try {
-      const { empresa, admin, token_activacion } = await service.aceptar(String(req.params.id));
+      const { empresa, admin, token_activacion, correo_enviado } = await service.aceptar(
+        String(req.params.id)
+      );
       res.json({
         message: 'Solicitud aceptada. Empresa y administrador creados.',
         empresa,
         admin,
-        // Solo en desarrollo, mientras no exista el envío de correos.
-        ...(env.nodeEnv === 'development' && { token_activacion }),
+        token_activacion,
+        correo_enviado,
       });
     } catch (error) {
       next(error);
@@ -45,6 +46,22 @@ export class SolicitudController {
   async rechazar(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.rechazar(String(req.params.id)));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async eliminarRechazada(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.json(await service.eliminarRechazada(String(req.params.id)));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async eliminarTodasRechazadas(_req: Request, res: Response, next: NextFunction) {
+    try {
+      res.json(await service.eliminarTodasRechazadas());
     } catch (error) {
       next(error);
     }
