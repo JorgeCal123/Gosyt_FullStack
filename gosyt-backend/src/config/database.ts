@@ -13,6 +13,16 @@ export const sequelize = new Sequelize(
         port: env.db.port,
         dialect: 'postgres',
         logging: env.nodeEnv === 'development' ? console.log : false,
+        ...(env.db.host !== 'localhost' && env.db.host !== '127.0.0.1'
+            ? {
+                  dialectOptions: {
+                      ssl: {
+                          require: true,
+                          rejectUnauthorized: false,
+                      },
+                  },
+              }
+            : {}),
     }
 );
 
