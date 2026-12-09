@@ -4,6 +4,7 @@ import { ReportesService, TipoReporte } from './reportes.service';
 const service = new ReportesService();
 
 export class ReportesController {
+  // Extrae y normaliza los filtros de búsqueda desde los query params
   private extraerFiltros(req: Request) {
     return {
       tipo: (typeof req.query.tipo === 'string' ? req.query.tipo : 'tareas') as TipoReporte,
@@ -16,6 +17,7 @@ export class ReportesController {
     };
   }
 
+  // Consulta los datos de un reporte filtrado por fechas, estado o responsables
   async consultar(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.consultar(this.extraerFiltros(req), req.user!));
@@ -24,6 +26,7 @@ export class ReportesController {
     }
   }
 
+  // Genera y descarga el reporte consultado en formato Excel (.xlsx)
   async exportarExcel(req: Request, res: Response, next: NextFunction) {
     try {
       const filtros = this.extraerFiltros(req);

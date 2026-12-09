@@ -4,6 +4,7 @@ import { EvidenciasService } from './evidencias.service';
 const service = new EvidenciasService();
 
 export class EvidenciasController {
+  // Lista todas las evidencias y archivos adjuntos de una tarea
   async listarPorTarea(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.listarPorTarea(String(req.params.tareaId), req.user!));
@@ -12,6 +13,7 @@ export class EvidenciasController {
     }
   }
 
+  // Registra una nueva evidencia técnica con sus archivos subidos a Cloudinary
   async crear(req: Request, res: Response, next: NextFunction) {
     try {
       const files = Array.isArray(req.files) ? req.files : undefined;
@@ -23,6 +25,7 @@ export class EvidenciasController {
     }
   }
 
+  // Actualiza la descripción o archivos de una evidencia existente
   async actualizar(req: Request, res: Response, next: NextFunction) {
     try {
       const files = Array.isArray(req.files) ? req.files : undefined;
@@ -34,6 +37,7 @@ export class EvidenciasController {
     }
   }
 
+  // Elimina una evidencia y sus archivos asociados
   async eliminar(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.eliminar(String(req.params.id), req.user!));

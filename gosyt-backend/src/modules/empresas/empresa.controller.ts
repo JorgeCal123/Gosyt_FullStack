@@ -36,6 +36,7 @@ export class EmpresaController {
         }
     }
 
+    // Sube o actualiza el logo de la empresa del administrador autenticado
     async subirLogo(req: Request, res: Response, next: NextFunction) {
         try {
             if (req.user!.rol !== 'admin_empresa') {
@@ -49,6 +50,7 @@ export class EmpresaController {
         }
     }
 
+    // Elimina el logo actual de la empresa del administrador autenticado
     async eliminarLogo(req: Request, res: Response, next: NextFunction) {
         try {
             if (req.user!.rol !== 'admin_empresa') {

@@ -4,7 +4,7 @@ import { SolicitudService } from './solicitudes.service';
 const service = new SolicitudService();
 
 export class SolicitudController {
-  // Pública
+  // Pública: registra una nueva solicitud de acceso para una empresa
   async crear(req: Request, res: Response, next: NextFunction) {
     try {
       const solicitud = await service.crear(req.body ?? {});
@@ -17,6 +17,7 @@ export class SolicitudController {
     }
   }
 
+  // Lista todas las solicitudes de empresas (filtrando opcionalmente por estado)
   async listar(req: Request, res: Response, next: NextFunction) {
     try {
       const estado = typeof req.query.estado === 'string' ? req.query.estado : undefined;
@@ -26,6 +27,7 @@ export class SolicitudController {
     }
   }
 
+  // Aprueba una solicitud, crea la empresa en periodo de prueba y genera su admin
   async aceptar(req: Request, res: Response, next: NextFunction) {
     try {
       const { empresa, admin, token_activacion, correo_enviado } = await service.aceptar(
@@ -43,6 +45,7 @@ export class SolicitudController {
     }
   }
 
+  // Marca una solicitud de empresa como rechazada
   async rechazar(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.rechazar(String(req.params.id)));
@@ -51,6 +54,7 @@ export class SolicitudController {
     }
   }
 
+  // Elimina una solicitud específica que ya haya sido rechazada
   async eliminarRechazada(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.eliminarRechazada(String(req.params.id)));
@@ -59,6 +63,7 @@ export class SolicitudController {
     }
   }
 
+  // Elimina todas las solicitudes en estado rechazada
   async eliminarTodasRechazadas(_req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.eliminarTodasRechazadas());

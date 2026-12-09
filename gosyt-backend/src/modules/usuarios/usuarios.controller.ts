@@ -8,6 +8,7 @@ const importacionService = new UsuarioImportacionService();
 
 export class UsuarioController {
   // ---- Cupos ----
+  // Consulta los cupos usados y disponibles según el plan de la empresa
   async obtenerCupos(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.obtenerCupos(req.user!.empresa_id));
@@ -17,6 +18,7 @@ export class UsuarioController {
   }
 
   // ---- Proceso 1: Registro Manual & Gestión ----
+  // Registra un nuevo empleado manualmente en estado pendiente de activación
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       const { usuario, token_activacion } = await service.create(
@@ -33,6 +35,7 @@ export class UsuarioController {
     }
   }
 
+  // Lista los usuarios de la empresa con filtros opcionales de rol y estado
   async getAll(req: Request, res: Response, next: NextFunction) {
     try {
       const rol = typeof req.query.rol === 'string' ? req.query.rol : undefined;
@@ -43,6 +46,7 @@ export class UsuarioController {
     }
   }
 
+  // Obtiene el detalle de un usuario por su ID dentro de la empresa
   async getById(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(
@@ -53,6 +57,7 @@ export class UsuarioController {
     }
   }
 
+  // Actualiza los datos básicos de un usuario de la empresa
   async update(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(
@@ -68,6 +73,7 @@ export class UsuarioController {
     }
   }
 
+  // Cambia el rol de un usuario validando los cupos del plan
   async updateRole(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(
@@ -84,6 +90,7 @@ export class UsuarioController {
   }
 
   // ---- Ciclo de vida: Reenvío, Inactivación/Activación y Upgrade Masivo ----
+  // Genera y reenvía un nuevo token de activación al correo del usuario
   async reenviarActivacion(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await service.reenviarActivacion(
@@ -100,6 +107,7 @@ export class UsuarioController {
     }
   }
 
+  // Habilita o inhabilita el acceso de un usuario de la empresa
   async cambiarEstado(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(
@@ -115,6 +123,7 @@ export class UsuarioController {
     }
   }
 
+  // Inactiva un usuario (borrado lógico) dentro de la empresa
   async delete(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(
@@ -130,6 +139,7 @@ export class UsuarioController {
     }
   }
 
+  // Habilita de forma masiva múltiples usuarios seleccionados
   async habilitarMasivo(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await service.habilitarMasivo(
@@ -147,6 +157,7 @@ export class UsuarioController {
   }
 
   // ---- Proceso 2: Registro Masivo mediante Excel y Borradores ----
+  // Descarga la plantilla Excel modelo para carga masiva de usuarios
   descargarPlantilla(_req: Request, res: Response, next: NextFunction) {
     try {
       const buffer = importacionService.generarPlantillaExcel();
@@ -161,6 +172,7 @@ export class UsuarioController {
     }
   }
 
+  // Lee y valida las filas de un archivo Excel cargado para importación
   async validarExcel(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await importacionService.procesarYValidarExcel(req.file, req.user!.empresa_id!));
@@ -169,6 +181,7 @@ export class UsuarioController {
     }
   }
 
+  // Revalida en línea las filas editadas antes de confirmar la importación
   async revalidarFilas(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(
@@ -182,6 +195,7 @@ export class UsuarioController {
     }
   }
 
+  // Confirma e inserta el lote de usuarios válidos desde la importación
   async confirmarLote(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await importacionService.confirmarLote(
@@ -198,6 +212,7 @@ export class UsuarioController {
     }
   }
 
+  // Lista los borradores de importación con errores pendientes de corregir
   async listarBorradores(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await importacionService.listarBorradores(req.user!.empresa_id!));
@@ -206,6 +221,7 @@ export class UsuarioController {
     }
   }
 
+  // Edita los campos de un borrador de importación para corregir errores
   async editarBorrador(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(
@@ -220,6 +236,7 @@ export class UsuarioController {
     }
   }
 
+  // Convierte un borrador ya corregido en un usuario real de la empresa
   async promoverBorrador(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await importacionService.promoverBorrador(
@@ -235,6 +252,7 @@ export class UsuarioController {
     }
   }
 
+  // Elimina un borrador de importación descartado
   async eliminarBorrador(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(

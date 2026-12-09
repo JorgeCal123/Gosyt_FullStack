@@ -4,6 +4,7 @@ import { PagosService } from './pagos.service';
 const service = new PagosService();
 
 export class PagosController {
+  // Lista el historial de pagos según el rol (Owner o Admin de empresa)
   async listar(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.listar(req.user!));
@@ -12,6 +13,7 @@ export class PagosController {
     }
   }
 
+  // Inicia una suscripción o renovación de plan para la empresa autenticada
   async iniciarSuscripcion(req: Request, res: Response, next: NextFunction) {
     try {
       res.status(201).json(
@@ -26,6 +28,7 @@ export class PagosController {
     }
   }
 
+  // Confirma o rechaza el pago simulado y activa el plan si fue aprobado
   async confirmar(req: Request, res: Response, next: NextFunction) {
     try {
       const resultado = req.body?.resultado === 'Rechazado' ? 'Rechazado' : 'Aprobado';
@@ -43,6 +46,7 @@ export class PagosController {
     }
   }
 
+  // Inicia el registro y compra pública de un plan para una empresa nueva
   async iniciarCompraPublica(req: Request, res: Response, next: NextFunction) {
     try {
       res.status(201).json(await service.iniciarCompraPublica(req.body ?? {}));
@@ -51,6 +55,7 @@ export class PagosController {
     }
   }
 
+  // Confirma el pago público simulado y crea la empresa con su administrador
   async confirmarCompraPublica(req: Request, res: Response, next: NextFunction) {
     try {
       const resultado = req.body?.resultado === 'Rechazado' ? 'Rechazado' : 'Aprobado';

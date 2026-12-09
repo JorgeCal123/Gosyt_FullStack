@@ -4,6 +4,7 @@ import { PlanesService } from './planes.service';
 const service = new PlanesService();
 
 export class PlanesController {
+  // Lista los planes disponibles para vista pública (sin autenticación)
   async listarPublicos(_req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.listarPublicos());
@@ -12,6 +13,7 @@ export class PlanesController {
     }
   }
 
+  // Lista los planes visibles según el rol del usuario autenticado
   async listar(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.listar(req.user!.rol));
@@ -20,6 +22,7 @@ export class PlanesController {
     }
   }
 
+  // Crea un nuevo plan comercial (solo Owner)
   async crear(req: Request, res: Response, next: NextFunction) {
     try {
       res.status(201).json(await service.crear(req.body ?? {}));
@@ -28,6 +31,7 @@ export class PlanesController {
     }
   }
 
+  // Actualiza los datos o límites de un plan existente
   async actualizar(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.actualizar(String(req.params.id), req.body ?? {}));
@@ -36,6 +40,7 @@ export class PlanesController {
     }
   }
 
+  // Evalúa si cambiar a otro plan excede los cupos actuales de usuarios de la empresa
   async verificarDowngrade(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(

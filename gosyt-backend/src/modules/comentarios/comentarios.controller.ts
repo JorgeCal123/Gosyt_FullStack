@@ -4,6 +4,7 @@ import { ComentariosService } from './comentarios.service';
 const service = new ComentariosService();
 
 export class ComentariosController {
+  // Lista los comentarios y respuestas asociados a una tarea o evidencia
   async listar(req: Request, res: Response, next: NextFunction) {
     try {
       const entidad_tipo = typeof req.query.entidad_tipo === 'string' ? req.query.entidad_tipo : undefined;
@@ -16,6 +17,7 @@ export class ComentariosController {
     }
   }
 
+  // Crea un nuevo comentario o respuesta dentro de una tarea
   async crear(req: Request, res: Response, next: NextFunction) {
     try {
       res.status(201).json(await service.crear(String(req.params.tareaId), req.body ?? {}, req.user!));
@@ -24,6 +26,7 @@ export class ComentariosController {
     }
   }
 
+  // Elimina (marca como eliminado) un comentario existente
   async eliminar(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.eliminar(String(req.params.id), req.user!));
